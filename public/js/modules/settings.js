@@ -571,7 +571,15 @@
         const s = await api.get('/personnel/settings');
         ui.clear(panel);
         const lines = (items) => el('textarea', { rows: String(Math.min(14, Math.max(4, items.length + 1))), class: 'settings-lines' }, items.join('\n'));
-        const stations = lines(s.stations), cadres = lines(s.cadres), docTypes = lines(s.docTypes);
+        const stations = lines(s.stations), docTypes = lines(s.docTypes);
+        // The cadres, in their order on the Seniority List (within a grade level).
+        const cadres = el('ol', { class: 'settings-order' });
+        const cadreRow = (c) => el('li', { class: 'settings-order__row' }, [
+          el('input', { type: 'text', value: c, 'aria-label': 'Cadre', maxlength: '60' }),
+          el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move up', 'aria-label': 'Move up', onclick: (e) => { const li = e.target.closest('li'); if (li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling); } }, '↑'),
+          el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move down', 'aria-label': 'Move down', onclick: (e) => { const li = e.target.closest('li'); if (li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li); } }, '↓'),
+          el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Remove', 'aria-label': 'Remove', onclick: (e) => e.target.closest('li').remove() }, '✕')]);
+        s.cadres.forEach(c => cadres.appendChild(cadreRow(c)));
         const ranks = el('div', { class: 'settings-list' });
         const rankRow = (r) => el('div', { class: 'settings-row' }, [
           el('input', { type: 'text', value: r.name || '', placeholder: 'Rank', 'data-k': 'name' }),
@@ -585,11 +593,12 @@
           el('h3', null, 'Ranks'), el('p', { class: 'muted' }, 'Each rank in its cadre. "Also written as" lists the other spellings found on rolls (S.C.O, SCO), so an imported roll is tidied to the one name.'),
           ranks, el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ranks.appendChild(rankRow({})) }, '+ Add rank'),
           el('datalist', { id: 'cadre-list' }, s.cadres.map(c => el('option', { value: c }))),
-          el('h3', null, 'Cadres'), el('p', { class: 'muted' }, 'One per line.'), cadres,
+          el('h3', null, 'Cadres, in order of seniority'), el('p', { class: 'muted' }, 'Within a grade level, the Seniority List follows this order of cadres (then the earlier date of present appointment, the earlier first appointment, the older officer). Move a cadre with ↑ and ↓.'),
+          cadres, el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => { const r = cadreRow(''); cadres.appendChild(r); r.querySelector('input').focus(); } }, '+ Add cadre'),
           el('h3', null, 'Kinds of documents in a staff folder'), el('p', { class: 'muted' }, 'One per line. Keep Others last, for documents typed in.'), docTypes,
           el('div', { class: 'card__actions' }, [el('button', { class: 'btn btn--primary', onclick: async () => {
             try {
-              await api.put('/personnel/settings', { stations: split(stations), cadres: split(cadres), docTypes: split(docTypes),
+              await api.put('/personnel/settings', { stations: split(stations), cadres: [...cadres.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean), docTypes: split(docTypes),
                 ranks: [...ranks.children].map(r => Object.fromEntries([...r.querySelectorAll('input')].map(i => [i.dataset.k, i.value]))).filter(r => r.name.trim()) });
               ui.toast('Personnel settings saved.', 'success');
               renderPersonnel();

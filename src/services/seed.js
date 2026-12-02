@@ -210,6 +210,7 @@ async function seedAll(log = console.log) {
   await seedUnits();
   await seedFormConfigs();
   await personnelUnitOnce(log);
+  await require('./personnel').upgradeSettings(log);
   await workLinksOnce(log);
   await retireRoles(log);
   await updateFormConfigs(log);

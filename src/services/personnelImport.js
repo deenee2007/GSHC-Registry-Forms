@@ -20,9 +20,10 @@ const { readDate } = require('./registerImport');
 
 const MAX_ROWS = 5000;
 const COLUMNS = [
+  ['portfolio', /portfolio|department|schedule of duty/],
   ['retAge', /ret\w* .*age/], ['retService', /ret\w* .*serv/], ['contractEnds', /contract .*(end|expir)|end of contract/], ['contract', /contract/],
   ['confirmedOn', /confirm/], ['dob', /^dob$|birth/], ['dofa', /^dofa$|first appoint/], ['dopa', /^dopa$|present appoint|last promot/],
-  ['qualification', /qualif/], ['station', /station|posting|posted/], ['sn', /^s ?no$|^serial/], ['psn', /psn|file no/],
+  ['qualification', /qual/], ['station', /station|posting|posted/], ['sn', /^s ?no$|^serial/], ['psn', /psn|file no/],
   ['name', /name/], ['sex', /^sex$|gender/], ['rank', /rank|designation/], ['step', /^step$/], ['gl', /^gl$|grade/],
   ['lga', /^lga$|local gov/], ['phone', /phone|gsm|mobile/], ['email', /mail/]
 ];
@@ -89,7 +90,11 @@ async function analyse(buffer, fileName) {
     const sx = text(r, 'sex').toUpperCase();
     doc.sex = /^M/.test(sx) ? 'M' : /^F/.test(sx) ? 'F' : '';
     if (sx && !doc.sex) notes.push(`Sex "${sx}" not read.`);
-    const rankText = text(r, 'rank');
+    // "DCR Magistracy": the rank, with the portfolio kept apart (it changes with transfers).
+    const split = personnel.splitPortfolio(text(r, 'rank'));
+    if (split) doc.portfolio = split.portfolio;
+    else if (text(r, 'portfolio')) doc.portfolio = text(r, 'portfolio', 80);
+    const rankText = split ? split.rank : text(r, 'rank');
     const rank = rankText && findRank(rankText);
     doc.rank = rank ? rank.name : rankText;
     doc.cadre = rank ? rank.cadre : '';
@@ -147,9 +152,39 @@ async function analyse(buffer, fileName) {
     doc.checkDates = check;
     const ret = retirement(doc);
     if (ret.date && ret.date < today) notes.push(`The retirement date (${long(ret.date)}) has passed; confirm the officer's status.`);
-    out.push({ line, ok: !problems.length, psn, name, rank: doc.rank, station: doc.station, retiresOn: ret.date, retiresBy: ret.by, problems, notes, check, doc });
+    out.push({ line, sn: text(r, 'sn', 10), gl: doc.gl, ok: !problems.length, psn, name, rank: doc.rank, portfolio: doc.portfolio || '', station: doc.station, retiresOn: ret.date, retiresBy: ret.by, problems, notes, check, doc });
   });
-  return { rows: out, toAdd: out.filter(x => x.ok).length, skipped: out.filter(x => !x.ok).length, columns: Object.keys(map) };
+  // Officers already on the roll: the details the sheet has and their record lacks.
+  const have = new Map((await Staff.find({ psn: { $in: [...onRoll] } }, ['psn', ...FILL].join(' ')).lean()).map(x => [x.psn, x]));
+  out.forEach(x => {
+    const st = x.psn && have.get(x.psn);
+    if (st && x.problems.length === 1 && /already on the roll/.test(x.problems[0])) x.fill = FILL.filter(k => !st[k] && x.doc[k]);
+  });
+  return { rows: out, toAdd: out.filter(x => x.ok).length, skipped: out.filter(x => !x.ok).length, columns: Object.keys(map),
+    fillable: out.filter(x => x.fill && x.fill.length).length };
+}
+
+// Details filled in for officers already on the roll, where their record has
+// none: nothing already entered is changed.
+const FILL = ['qualification', 'sex', 'lga', 'portfolio', 'station', 'phone', 'email'];
+const FILL_LABEL = { qualification: 'Highest qualification', sex: 'Sex', lga: 'LGA', portfolio: 'Portfolio', station: 'Station', phone: 'Phone', email: 'Email' };
+async function fill(buffer, fileName, user) {
+  const a = await analyse(buffer, fileName);
+  const at = new Date();
+  let officers = 0, details = 0;
+  for (const row of a.rows.filter(x => x.fill && x.fill.length)) {
+    const st = await Staff.findOne({ psn: row.psn });
+    if (!st) continue;
+    const done = row.fill.filter(k => !st[k] && row.doc[k]);
+    if (!done.length) continue;
+    done.forEach(k => { st[k] = row.doc[k]; });
+    st.history.push({ kind: 'corrected', date: at.toISOString().slice(0, 10), byName: user.fullName, at,
+      text: `Filled in from the roll "${String(fileName || '').slice(0, 80)}": ${done.map(k => `${FILL_LABEL[k]} ${row.doc[k]}`).join('; ')}`.slice(0, 2000) });
+    st.updatedByName = user.fullName;
+    await st.save();
+    officers++; details += done.length;
+  }
+  return { officers, details };
 }
 
 async function commit(buffer, fileName, user) {
@@ -168,4 +203,25 @@ async function commit(buffer, fileName, user) {
   return { added: added.length, failed, checkDates: a.rows.filter(x => x.ok && x.check).length };
 }
 
-module.exports = { analyse, commit, mapHeadings, dateCell };
+// The check of a roll, as an Excel report for those who keep the sheet: every
+// row with a problem (left out) or something to check, with the reason.
+async function report(buffer, fileName) {
+  const a = await analyse(buffer, fileName);
+  const rows = [...a.rows.filter(x => !x.ok), ...a.rows.filter(x => x.ok && (x.check || x.notes.length))];
+  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return {
+    file: require('./sheetWriter').xlsx({
+      sheet: 'Problems',
+      title: ['HIGH COURT OF JUSTICE GOMBE STATE: DIRECTORATE OF PERSONNEL',
+        `CHECK OF THE NOMINAL ROLL "${String(fileName || '').slice(0, 80)}", ${today.toUpperCase()}`,
+        `${a.rows.length} officers read: ${a.toAdd} can be added, ${a.skipped} left out (correct and import again), ${a.rows.filter(x => x.ok && (x.check || x.notes.length)).length} to check.`],
+      head: ['Row in the sheet', 'S/No', 'Name', 'PSN', 'GL', 'Rank', 'Added?', 'Why left out', 'To check'],
+      widths: [10, 7, 30, 10, 7, 26, 12, 40, 70],
+      rows: rows.map(x => [x.line, x.sn ? (Number(x.sn) || x.sn) : '', x.name, x.psn ? (Number(x.psn) || x.psn) : '', x.gl, [x.rank, x.portfolio].filter(Boolean).join(', '),
+        x.ok ? 'Yes' : 'No, left out', x.problems.join(' '), x.notes.join(' ')])
+    }),
+    rows: rows.length
+  };
+}
+
+module.exports = { analyse, commit, fill, report, mapHeadings, dateCell };

@@ -83,7 +83,7 @@
             { label: 'S/No', value: s => String(s.sn) },
             { label: 'Name', node: s => el('span', null, [s.name, s.checkDates ? el('span', { class: 'badge badge--returned staff-flag', title: 'The import could not be sure of a date' }, 'check dates') : null]) },
             { label: 'Sex', value: s => s.sex },
-            { label: 'Rank', value: s => s.rank },
+            { label: 'Rank', value: s => s.portfolio ? `${s.rank} (${s.portfolio})` : s.rank },
             { label: 'GL', value: s => s.gl },
             { label: 'PSN', value: s => s.psn },
             { label: 'Station', value: s => s.station },
@@ -170,7 +170,7 @@
           ]),
           el('div', { class: 'staff-head' }, [photo, el('div', null, [
             el('h2', null, [s.title, s.name].filter(Boolean).join(' ')),
-            el('div', null, `${s.rank || 'Rank not given'}${s.gl ? `, GL ${s.gl}${s.step ? ` step ${s.step}` : ''}` : ''}`),
+            el('div', null, `${s.rank || 'Rank not given'}${s.portfolio ? ` (${s.portfolio})` : ''}${s.gl ? `, GL ${s.gl}${s.step ? ` step ${s.step}` : ''}` : ''}`),
             el('div', { class: 'muted' }, `PSN ${s.psn}${s.station ? ` · ${s.station}` : ''}`),
             el('span', { class: 'badge badge--' + (s.status === 'in_service' ? 'final' : 'pending') }, s.statusLabel + (s.statusDate && s.status !== 'in_service' ? ` since ${long(s.statusDate)}` : ''))
           ])]),
@@ -181,7 +181,7 @@
             canEdit ? el('button', { class: 'btn btn--small btn--ghost', onclick: async () => { try { await api.post(`/personnel/staff/${s.id}/dates-checked`); reopen(); } catch (e) { ui.toast(e.message, 'error'); } } }, 'Dates are right') : null
           ]) : null,
           el('div', { class: 'case-details staff-details' }, [
-            kv('Sex', s.sex === 'M' ? 'Male' : s.sex === 'F' ? 'Female' : ''), kv('Cadre', s.cadre), kv('Highest qualification', s.qualification),
+            kv('Sex', s.sex === 'M' ? 'Male' : s.sex === 'F' ? 'Female' : ''), kv('Cadre', s.cadre), kv('Portfolio', s.portfolio), kv('Highest qualification', s.qualification),
             kv('Date of birth', long(s.dob)), kv('Date of first appointment', long(s.dofa)), kv('Date of present appointment', long(s.dopa)),
             kv('Date of confirmation', long(s.confirmedOn)), kv('LGA', s.lga), kv('Contract', s.contract ? `Yes${s.contractEnds ? `, ends ${long(s.contractEnds)}` : ', end date not given'}` : ''),
             kv('Phone', s.phone), kv('Email', s.email), kv('Address', s.address),
@@ -400,7 +400,7 @@
         const x = {
           psn: input(v.psn), name: input(v.name), title: input(v.title, 'text', { placeholder: 'e.g. Barr., Mal., Mrs' }),
           sex: el('select', null, [opt('', 'Choose'), opt('M', 'Male'), opt('F', 'Female')]),
-          rank: input(v.rank, 'text', { list: 'rank-list' }), gl: el('select', null, [opt('', 'Choose'), ...S.gls.map(g => opt(g))]),
+          rank: input(v.rank, 'text', { list: 'rank-list' }), portfolio: input(v.portfolio || '', 'text', { placeholder: 'e.g. Magistracy, Litigation (a DCR)', maxlength: '80' }), gl: el('select', null, [opt('', 'Choose'), ...S.gls.map(g => opt(g))]),
           step: input(v.step == null ? '' : v.step, 'number', { min: '1', max: '15' }), qualification: input(v.qualification),
           dob: input(v.dob, 'date'), dofa: input(v.dofa, 'date'), dopa: input(v.dopa, 'date'), confirmedOn: input(v.confirmedOn, 'date'),
           lga: el('select', null, [opt('', 'Choose'), ...S.lgas.map(l => opt(l))]), station: stationSelect(v.station),
@@ -429,7 +429,7 @@
         ['dob', 'dofa'].forEach(k => { if (lockDate(k)) { x[k].disabled = true; x[k].title = 'Locked: the date of retirement is worked out from it'; } });
         const body = el('div', { class: 'form-grid' }, [
           s ? el('p', { class: 'muted form-field--full' }, 'For a promotion, posting, confirmation or change of status, use those buttons on the record instead, so the record of service keeps the history. Corrections made here are written into the record of service too.') : null,
-          f('PSN *', x.psn), f('Name *', x.name), f('Title', x.title), f('Sex', x.sex), f('Rank', x.rank), f('Grade level', x.gl), f('Step', x.step),
+          f('PSN *', x.psn), f('Name *', x.name), f('Title', x.title), f('Sex', x.sex), f('Rank', x.rank), f('Portfolio (a DCR\'s, if any)', x.portfolio), f('Grade level', x.gl), f('Step', x.step),
           f('Highest qualification', x.qualification),
           f(lockDate('dob') ? 'Date of birth (locked)' : 'Date of birth', x.dob), f(lockDate('dofa') ? 'Date of first appointment (locked)' : 'Date of first appointment', x.dofa),
           f('Date of present appointment', x.dopa),
@@ -447,7 +447,7 @@
           wide: true, confirmText: s ? 'Save' : 'Add to the Roll',
           onConfirm: async () => {
             const payload = {
-              psn: x.psn.value, name: x.name.value, title: x.title.value, sex: x.sex.value, rank: x.rank.value, gl: x.gl.value, step: x.step.value,
+              psn: x.psn.value, name: x.name.value, title: x.title.value, sex: x.sex.value, rank: x.rank.value, portfolio: x.portfolio.value, gl: x.gl.value, step: x.step.value,
               qualification: x.qualification.value, dob: x.dob.value, dofa: x.dofa.value, dopa: x.dopa.value, confirmedOn: x.confirmedOn.value,
               lga: x.lga.value, station: x.station.value, contract: x.contract.checked, contractEnds: x.contract.checked ? x.contractEnds.value : '',
               phone: x.phone.value, email: x.email.value, address: x.address.value,
@@ -468,9 +468,9 @@
         let dialog;
         const file = el('input', { type: 'file', accept: '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv' });
         const result = el('div');
-        const send = async (commit) => {
+        const send = async (commit, fillIn) => {
           if (!file.files[0]) { ui.toast('Choose the Excel or CSV file first.', 'error'); return null; }
-          const f = new FormData(); f.append('commit', commit ? '1' : '0'); f.append('file', file.files[0]);
+          const f = new FormData(); f.append('commit', commit ? '1' : '0'); if (fillIn) f.append('fill', '1'); f.append('file', file.files[0]);
           return api.post('/personnel/import', f);
         };
         const check = el('button', { class: 'btn btn--primary', onclick: async () => {
@@ -491,7 +491,7 @@
             } catch (e) { ui.toast(e.message, 'error', 9000); go.disabled = false; go.textContent = `⬆ Import ${r.toAdd}`; }
           } }, `⬆ Import ${r.toAdd} Officer${r.toAdd === 1 ? '' : 's'}`);
           const ordered = [...r.rows.filter(x => !x.ok), ...r.rows.filter(x => x.ok && (x.check || x.notes.length)), ...r.rows.filter(x => x.ok && !x.check && !x.notes.length)];
-          result.replaceChildren(
+          result.replaceChildren(...[
             el('div', { class: 'notice' + (r.skipped || flagged ? ' notice--warn' : '') }, `${r.toAdd} officer${r.toAdd === 1 ? '' : 's'} can be added.` +
               (r.skipped ? ` ${r.skipped} row${r.skipped === 1 ? ' has a problem' : 's have problems'} and will be left out (listed first).` : '') +
               (flagged ? ` ${flagged} will be marked "check dates": a date could not be read for certain, or the sheet's own retirement date does not agree. They are added; check them on their records afterwards.` : '')),
@@ -500,14 +500,43 @@
               { label: 'Rank', value: x => x.rank }, { label: 'Retires', value: x => x.retiresOn ? `${dmy(x.retiresOn)} (${x.retiresBy})` : '' },
               { label: 'Check', node: x => el('div', null, [
                 ...x.problems.map(p => el('div', { class: 'import-problem' }, '✕ ' + p)),
+                x.fill && x.fill.length ? el('div', { class: 'muted' }, `Missing on the record, can be filled in: ${x.fill.map(k => FILL_NAME[k] || k).join(', ')}`) : null,
                 ...x.notes.map(n => el('div', { class: 'muted' }, n)),
                 x.ok && !x.notes.length ? el('span', { class: 'badge badge--final' }, 'OK') : null
               ]) }
             ], ordered.slice(0, 500)),
             ordered.length > 500 ? el('p', { class: 'muted' }, `Showing the first 500 of ${ordered.length} rows.`) : el('span'),
-            el('div', { class: 'card__actions' }, [go])
-          );
+            r.fillable ? el('div', { class: 'notice' }, `${r.fillable} officer(s) already on the roll have details in this file that their record lacks (such as the highest qualification). Fill In Missing Details adds only what is empty on the record; nothing already entered is changed.`) : null,
+            el('div', { class: 'card__actions' }, [report, r.fillable ? fillBtn(r) : null, go])
+          ].filter(Boolean));
         }
+        const FILL_NAME = { qualification: 'Highest qualification', sex: 'Sex', lga: 'LGA', portfolio: 'Portfolio', station: 'Station', phone: 'Phone', email: 'Email' };
+        const fillBtn = (r) => {
+          const b = el('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
+            if (!confirm(`Fill in the missing details of ${r.fillable} officer(s) already on the roll? Only empty details are filled.`)) return;
+            b.disabled = true;
+            try {
+              const d = await send(false, true);
+              ui.toast(`${d.details} detail(s) filled in for ${d.officers} officer(s); each record of service notes it.`, 'success', 9000);
+              const again = await send(false); if (again) show(again);
+            } catch (e) { ui.toast(e.message, 'error', 9000); b.disabled = false; }
+          } }, `✎ Fill In Missing Details (${r.fillable})`);
+          return b;
+        };
+        // The same check, as an Excel report for whoever keeps the sheet.
+        const report = el('button', { class: 'btn btn--ghost', type: 'button', onclick: async () => {
+          if (!file.files[0]) return;
+          report.disabled = true;
+          try {
+            const f = new FormData(); f.append('file', file.files[0]);
+            const res = await fetch('/api/personnel/import/report', { method: 'POST', body: f, headers: { 'X-Requested-With': 'GSHC' }, credentials: 'same-origin' });
+            if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'The report could not be made.');
+            const url = URL.createObjectURL(await res.blob());
+            const a = el('a', { href: url, download: `roll-check-${new Date().toISOString().slice(0, 10)}.xlsx` }); document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          } catch (e) { ui.toast(e.message, 'error', 8000); }
+          report.disabled = false;
+        } }, '⬇ Problems Report (Excel)');
         ui.modal('Import the Nominal Roll', el('div', null, [
           el('div', { class: 'doc-preview__actions' }, [el('button', { class: 'btn btn--ghost', onclick: () => dialog.close() }, '✕  Close')]),
           el('ol', { class: 'import-steps' }, [
@@ -545,16 +574,22 @@
         download(`nominal-roll-${new Date().toISOString().slice(0, 10)}.csv`, [[rollTitle()], HEAD, ...roll.map(line)]);
       }
 
-      // The Staff List: everyone in service, in order of grade level (Cons.
-      // first, then 17 down; within a grade the earlier present appointment
-      // first), with both expected dates of retirement.
+      // The Seniority List: everyone in service, as the Directorate keeps it.
+      // In order of grade level (Cons. first, then 17 down); within a grade
+      // level by cadre, in the order of the cadres in Settings; within a
+      // cadre the earlier present appointment first, then the earlier first
+      // appointment, then the older officer.
       const GL_ORDER = (g) => g === 'Cons.' ? 99 : Number(g) || 0;
-      const STAFF_HEAD = ['S/NO', 'NAME', 'SEX', 'RANK', 'GL', 'PSN', 'DOB', 'DOFA', 'DOPA', 'EXP. DATE OF RET. BY AGE', 'EXP. DATE OF RET. BY SERVICE'];
-      const staffLine = (s, i) => [i + 1, s.name, s.sex, s.rank, s.gl, s.psn, dmy(s.dob), dmy(s.dofa), dmy(s.dopa), dmy(s.retiresByAge),
+      const cadreAt = (c) => { const i = S.cadres.findIndex(x => x.toLowerCase() === String(c || '').toLowerCase()); return i < 0 ? 999 : i; };
+      const rankOf = (s) => s.portfolio ? `${s.rank} (${s.portfolio})` : s.rank;
+      const STAFF_HEAD = ['S/NO', 'NAME', 'SEX', 'RANK', 'HIG. QUAL', 'GL', 'PSN', 'DOB', 'DOFA', 'LGA', 'DOPA', 'EXP. DATE OF RET. BY AGE', 'EXP. DATE OF RET. BY SERVICE'];
+      const staffLine = (s, i) => [i + 1, s.name, s.sex, rankOf(s), s.qualification, s.gl, s.psn, dmy(s.dob), dmy(s.dofa), s.lga, dmy(s.dopa), dmy(s.retiresByAge),
         s.contract && s.contractEnds ? `${dmy(s.contractEnds)} (contract)` : dmy(s.retiresByService)];
-      const sortStaff = (list) => [...list].sort((a, b) => (GL_ORDER(b.gl) - GL_ORDER(a.gl)) || String(a.dopa || '9').localeCompare(String(b.dopa || '9'))
-        || String(a.dofa || '9').localeCompare(String(b.dofa || '9')) || a.name.localeCompare(b.name));
-      const STAFF_TITLE = ['THE JUDICIARY, HIGH COURT OF JUSTICE GOMBE', 'STAFF LIST'];
+      const later = (x) => String(x || '9');
+      const sortStaff = (list) => [...list].sort((a, b) => (GL_ORDER(b.gl) - GL_ORDER(a.gl)) || (cadreAt(a.cadre) - cadreAt(b.cadre))
+        || later(a.dopa).localeCompare(later(b.dopa)) || later(a.dofa).localeCompare(later(b.dofa)) || later(a.dob).localeCompare(later(b.dob)) || a.name.localeCompare(b.name));
+      const asAt = () => new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }).toUpperCase();
+      const STAFF_TITLE = () => ['HIGH COURT OF JUSTICE GOMBE STATE', `STAFF SENIORITY LIST AS AT ${asAt()}`];
       async function staffList(box) {
         box.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
         let list;
@@ -562,31 +597,34 @@
         // The date that comes first is the one that applies; it is shown in bold.
         const first = (s, which) => s.retiresBy === which || (which === 'service' && s.retiresBy === 'contract');
         const cell = (v, bold) => bold ? el('strong', null, v) : el('span', null, v);
-        box.replaceChildren(
+        const noCadre = list.filter(s => cadreAt(s.cadre) === 999);
+        box.replaceChildren(...[
           el('div', { class: 'toolbar' }, [
-            el('button', { class: 'btn btn--ghost', onclick: () => printStaff(list) }, '🖨 Print Staff List'),
-            el('button', { class: 'btn btn--ghost', onclick: () => download(`staff-list-${new Date().toISOString().slice(0, 10)}.csv`, [STAFF_TITLE, STAFF_HEAD, ...list.map(staffLine)]) }, '⬇ Staff List (CSV)')
+            el('button', { class: 'btn btn--ghost', onclick: () => printStaff(list) }, '🖨 Print Seniority List'),
+            el('button', { class: 'btn btn--ghost', onclick: () => download(`staff-seniority-list-${new Date().toISOString().slice(0, 10)}.csv`, [STAFF_TITLE(), STAFF_HEAD, ...list.map(staffLine)]) }, '⬇ Seniority List (Excel, CSV)')
           ]),
-          el('p', { class: 'muted' }, `${list.length} officer(s) in service, by grade level. Of the two expected dates of retirement, the one that comes first (and applies) is in bold.`),
+          el('p', { class: 'muted' }, `${list.length} officer(s) in service. In order of grade level; within a grade level by cadre (in the order set in Settings, Personnel); then the earlier date of present appointment, the earlier first appointment, and the older officer. Of the two expected dates of retirement, the one that comes first (and applies) is in bold.`),
+          noCadre.length ? el('div', { class: 'notice notice--warn' }, `${noCadre.length} officer(s) have a rank that is not in the list of ranks (Settings, Personnel), so their cadre is not known and they come last in their grade level: ${[...new Set(noCadre.map(s => s.rank || '(no rank)'))].slice(0, 12).join('; ')}. Add the rank (or the way it is written) in Settings.`) : null,
           list.length ? ui.table([
             { label: 'S/No', value: s => String(list.indexOf(s) + 1) },
-            { label: 'Name', key: 'name', primary: true }, { label: 'Sex', key: 'sex' }, { label: 'Rank', key: 'rank' }, { label: 'GL', key: 'gl' },
-            { label: 'PSN', key: 'psn' }, { label: 'DOB', value: s => dmy(s.dob) }, { label: 'DOFA', value: s => dmy(s.dofa) }, { label: 'DOPA', value: s => dmy(s.dopa) },
+            { label: 'Name', key: 'name', primary: true }, { label: 'Sex', key: 'sex' }, { label: 'Rank', value: rankOf }, { label: 'Hig. Qual', value: s => s.qualification || '' },
+            { label: 'GL', key: 'gl' }, { label: 'PSN', key: 'psn' }, { label: 'DOB', value: s => dmy(s.dob) }, { label: 'DOFA', value: s => dmy(s.dofa) },
+            { label: 'LGA', value: s => s.lga || '' }, { label: 'DOPA', value: s => dmy(s.dopa) },
             { label: 'Ret. by age', node: s => cell(dmy(s.retiresByAge), first(s, 'age')) },
-            { label: 'Ret. by service', node: s => cell(staffLine(s, 0)[10], first(s, 'service')) }
+            { label: 'Ret. by service', node: s => cell(staffLine(s, 0)[12], first(s, 'service')) }
           ], list, [{ label: 'Open', onClick: s => openRecord(s.id) }]) : ui.empty('No officer in service on the roll yet.')
-        );
+        ].filter(Boolean));
       }
       function printStaff(list) {
         if (!list.length) { ui.toast('Nothing to print.', 'info'); return; }
         const b = (s, which, v) => (s.retiresBy === which || (which === 'service' && s.retiresBy === 'contract')) ? `<strong>${esc(v)}</strong>` : esc(v);
-        P.printPage(`<article class="court-doc report-print">${heading(...STAFF_TITLE)}
+        P.printPage(`<article class="court-doc report-print">${heading(...STAFF_TITLE())}
           <table class="doc-table roll-print"><thead><tr>${STAFF_HEAD.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
-          ${list.map((s, i) => { const c = staffLine(s, i); return `<tr>${c.slice(0, 9).map(x => `<td>${esc(x)}</td>`).join('')}<td>${b(s, 'age', c[9])}</td><td>${b(s, 'service', c[10])}</td></tr>`; }).join('')}
+          ${list.map((s, i) => { const c = staffLine(s, i); return `<tr>${c.slice(0, 11).map(x => `<td>${esc(x)}</td>`).join('')}<td>${b(s, 'age', c[11])}</td><td>${b(s, 'service', c[12])}</td></tr>`; }).join('')}
           </tbody></table>${footer()}</article>`, '@page { size: A4 landscape; margin: 8mm; }');
       }
 
-      const TABS = [['roll', 'Nominal Roll'], ['staff', 'Staff List'], ['due', 'Due to Retire'], ['summary', 'Summary']];
+      const TABS = [['roll', 'Nominal Roll'], ['staff', 'Seniority List'], ['due', 'Due to Retire'], ['summary', 'Summary']];
       function select(key) {
         tabsBar.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.tab === key));
         toolbar.hidden = key !== 'roll';

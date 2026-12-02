@@ -473,6 +473,7 @@ const StaffSchema = new Schema({
   sex:           { type: String, enum: ['M', 'F', ''], default: '' },
   rank:          { type: String, trim: true, default: '' },
   cadre:         { type: String, trim: true, default: '' },
+  portfolio:     { type: String, trim: true, default: '' },                 // a DCR's (Magistracy, Litigation…): changes with transfers
   gl:            { type: String, trim: true, default: '' },    // 01 to 17, or Cons. (consolidated)
   step:          { type: Number, default: null },
   qualification: { type: String, trim: true, default: '' },    // the highest

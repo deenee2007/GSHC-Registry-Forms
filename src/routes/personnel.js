@@ -47,10 +47,10 @@ function years(from, to = today()) {
   if (to.slice(5) < from.slice(5)) n--;
   return n;
 }
-const LIST_FIELDS = 'psn name title sex rank cadre gl step qualification dob dofa dopa confirmedOn lga station contract contractEnds status retiresOn retiresBy checkDates photo.contentType updatedAt';
+const LIST_FIELDS = 'psn name title sex rank cadre portfolio gl step qualification dob dofa dopa confirmedOn lga station contract contractEnds status retiresOn retiresBy checkDates photo.contentType updatedAt';
 function brief(s) {
   return {
-    id: String(s._id), psn: s.psn, name: s.name, title: s.title || '', sex: s.sex, rank: s.rank, cadre: s.cadre, gl: s.gl, step: s.step,
+    id: String(s._id), psn: s.psn, name: s.name, title: s.title || '', sex: s.sex, rank: s.rank, cadre: s.cadre, portfolio: s.portfolio || '', gl: s.gl, step: s.step,
     qualification: s.qualification, dob: s.dob, dofa: s.dofa, dopa: s.dopa, confirmedOn: s.confirmedOn, lga: s.lga, station: s.station,
     contract: !!s.contract, contractEnds: s.contractEnds, status: s.status, statusLabel: personnel.STATUS_LABELS[s.status] || s.status,
     retiresOn: s.retiresOn, retiresBy: s.retiresBy, age: years(s.dob), service: years(s.dofa), checkDates: !!s.checkDates,
@@ -85,6 +85,7 @@ router.get('/settings', wrap(async (req, res) => {
 router.put('/settings', wrap(async (req, res) => {
   if (!isAdmin(req.user)) throw new HttpError(403, 'Only an administrator changes the personnel settings.');
   const s = await personnel.setSettings(req.body || {});
+  await personnel.rematchStaff(); // the officers follow the ranks and cadres
   await audit.log(req, 'personnel_settings_changed', { details: { stations: s.stations.length, ranks: s.ranks.length } });
   res.json(s);
 }));
@@ -124,10 +125,10 @@ router.get('/staff/:id', wrap(async (req, res) => {
   res.json({ staff: { ...full(s, req.user), account: await account.describe(s) } });
 }));
 
-const TEXT = { name: 200, title: 40, rank: 120, cadre: 60, qualification: 200, lga: 40, station: 120, phone: 40, email: 120, address: 300 };
+const TEXT = { name: 200, title: 40, rank: 120, cadre: 60, portfolio: 80, qualification: 200, lga: 40, station: 120, phone: 40, email: 120, address: 300 };
 const DATE_FIELDS = ['dob', 'dofa', 'dopa', 'confirmedOn', 'contractEnds'];
 const LOCKED_DATES = ['dob', 'dofa']; // retirement is worked from these
-const LABEL = { psn: 'PSN', name: 'Name', title: 'Title', sex: 'Sex', rank: 'Rank', cadre: 'Cadre', gl: 'GL', step: 'Step', qualification: 'Highest qualification',
+const LABEL = { psn: 'PSN', name: 'Name', title: 'Title', sex: 'Sex', rank: 'Rank', cadre: 'Cadre', portfolio: 'Portfolio', gl: 'GL', step: 'Step', qualification: 'Highest qualification',
   dob: 'Date of birth', dofa: 'Date of first appointment', dopa: 'Date of present appointment', confirmedOn: 'Date of confirmation', lga: 'LGA',
   station: 'Station', contract: 'Contract', contractEnds: 'Contract end date', phone: 'Phone', email: 'Email', address: 'Address', nextOfKin: 'Next of kin',
   qualifications: 'Qualifications', workUser: 'Work account' };
@@ -142,6 +143,9 @@ async function clean(body, s) {
   if (out.email !== undefined) out.email = out.email.toLowerCase();
   if (out.lga && !personnel.LGAS.includes(out.lga)) throw new HttpError(400, 'Choose the local government from the list.');
   if (out.rank !== undefined && body.cadre === undefined) {
+    // "DCR Litigation": the rank, and the portfolio apart.
+    const split = personnel.splitPortfolio(out.rank);
+    if (split) { out.rank = split.rank; if (body.portfolio === undefined || !out.portfolio) out.portfolio = split.portfolio; }
     const r = personnel.rankFinder(s.ranks)(out.rank);
     if (r) { out.rank = r.name; out.cadre = r.cadre; }
   }
@@ -371,6 +375,11 @@ router.delete('/documents/:id', wrap(async (req, res) => {
 router.post('/import', sheetUpload, wrap(async (req, res) => {
   mustEdit(req);
   if (!req.file) throw new HttpError(400, 'Choose the Excel or CSV file of the roll.');
+  if (req.body.fill === '1') {
+    const r = await personnelImport.fill(req.file.buffer, req.file.originalname, req.user);
+    await audit.log(req, 'nominal_roll_filled', { details: { file: req.file.originalname, officers: r.officers, details: r.details } });
+    return res.json(r);
+  }
   if (req.body.commit === '1') {
     const r = await personnelImport.commit(req.file.buffer, req.file.originalname, req.user);
     await audit.log(req, 'nominal_roll_imported', { details: { file: req.file.originalname, added: r.added, failed: r.failed.length } });
@@ -378,6 +387,15 @@ router.post('/import', sheetUpload, wrap(async (req, res) => {
   }
   const a = await personnelImport.analyse(req.file.buffer, req.file.originalname);
   res.json({ ...a, rows: a.rows.map(({ doc, ...x }) => x) });
+}));
+
+// The check of a roll file as an Excel report (nothing is saved).
+router.post('/import/report', sheetUpload, wrap(async (req, res) => {
+  mustEdit(req);
+  if (!req.file) throw new HttpError(400, 'Choose the Excel or CSV file of the roll.');
+  const r = await personnelImport.report(req.file.buffer, req.file.originalname);
+  const name = `roll-check-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').set('Content-Disposition', `attachment; filename="${name}"`).send(r.file);
 }));
 
 // ── Correcting a locked date (date of birth, date of first appointment) ──

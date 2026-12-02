@@ -21,8 +21,10 @@ const GLS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '12', '
 const STATUS_LABELS = { in_service: 'In service', on_leave: 'On leave', suspended: 'Suspended', retired: 'Retired', resigned: 'Resigned',
   deceased: 'Deceased', transferred_out: 'Transferred out', dismissed: 'Dismissed' };
 
-const CADRES = ['Management', 'Magistracy', 'Area Courts', 'Registry', 'Administrative', 'Executive', 'Clerical', 'Typing and Computer',
-  'Bailiffs', 'Stores', 'Drivers', 'Messengers', 'Security', 'Cleaning'];
+// The cadres, in their order within a grade level on the Seniority List
+// (the Directorate rearranges them in Settings).
+const CADRES = ['Magistracy', 'Area Courts', 'Management', 'Registry', 'Executive', 'Administrative', 'Data Processing', 'Secretarial and Typing',
+  'Stores', 'Library', 'Plant and Works', 'Drivers', 'Bailiffs', 'Clerical', 'Messengers', 'Security', 'Cleaning'];
 // A first list from the ranks in use; the administrator corrects it in Settings.
 const r = (name, cadre, ...aliases) => ({ name, cadre, aliases });
 const RANKS = [
@@ -32,32 +34,46 @@ const RANKS = [
   r('Principal Magistrate I', 'Magistracy'), r('Principal Magistrate II', 'Magistracy'),
   r('Senior Magistrate I', 'Magistracy', 'Snr. Magistrate I', 'Snr. Mag. I'), r('Senior Magistrate II', 'Magistracy', 'Snr. Magistrate II', 'Snr. Mag. II'),
   r('Magistrate Grade I', 'Magistracy', 'Magistrate Grd I', 'Magistrate I'), r('Magistrate Grade II', 'Magistracy', 'Magistrate Grd II', 'Magistrate II'),
+  r('Principal Judge I', 'Area Courts', 'Prin. Judge I', 'Prin. Judge. I'), r('Principal Judge II', 'Area Courts', 'Prin. Judge II', 'Prin. Judge. II'),
   r('Upper Area Court Judge I', 'Area Courts', 'UACJ I'), r('Upper Area Court Judge II', 'Area Courts', 'UACJ II'),
   r('Principal Area Court Judge I', 'Area Courts', 'PACJ I'), r('Principal Area Court Judge II', 'Area Courts', 'PACJ II'),
-  r('Senior Area Court Judge I', 'Area Courts', 'SACJ I'), r('Senior Area Court Judge II', 'Area Courts', 'SACJ II'),
+  r('Senior Area Court Judge I', 'Area Courts', 'SACJ I', 'Snr. A. Court Judge I', 'Snr. A.Court. Judge I'), r('Senior Area Court Judge II', 'Area Courts', 'SACJ II', 'Snr. A. Court Judge II', 'Snr. A.Court. Judge II'),
   r('Senior Area Court Judge', 'Area Courts', 'Snr. Area Court Judge'), r('Higher Area Court Judge', 'Area Courts', 'HACJ', 'Higher Court Judge'),
   r('Area Court Judge', 'Area Courts'),
+  r('Principal Court Member', 'Area Courts', 'Prin. Court Member'),
   r('Higher Court Member', 'Area Courts'), r('Senior Court Member', 'Area Courts', 'Snr. Court Member'), r('Court Member', 'Area Courts'),
-  r('Assistant Chief Registrar I', 'Registry', 'Asst. Chief Reg. I'), r('Assistant Chief Registrar II', 'Registry', 'Asst. Chief Reg. II'),
+  r('Assistant Chief Registrar I', 'Registry', 'Asst. Chief Reg. I', 'ACR I'), r('Assistant Chief Registrar II', 'Registry', 'Asst. Chief Reg. II', 'ACR II'),
   r('Principal Registrar I', 'Registry', 'Prin. Reg. I'), r('Principal Registrar II', 'Registry', 'Prin. Reg. II'),
-  r('Senior Registrar I', 'Registry', 'Snr. Reg. I'), r('Senior Registrar II', 'Registry', 'Snr. Reg. II'),
+  r('Senior Registrar I', 'Registry', 'Snr. Reg. I', 'Snr. Registrar I'), r('Senior Registrar II', 'Registry', 'Snr. Reg. II', 'Snr. Registrar II'),
   r('Higher Registrar', 'Registry'), r('Registrar', 'Registry'), r('Assistant Registrar', 'Registry', 'Asst. Registrar'),
+  r('Chief Administrative Officer', 'Administrative', 'Chief Admin Officer', 'Chief Admin. Officer'),
+  r('Principal Administrative Officer', 'Administrative', 'Prin. Admin. Officer', 'Prin. Admin Officer'),
+  r('Senior Administrative Officer', 'Administrative', 'Snr. Admin Officer', 'Snr. Admin. Officer'),
   r('Administrative Officer', 'Administrative', 'Admin. Officer', 'Admin Officer'),
-  r('Chief Executive Officer', 'Executive', 'C.E.O'), r('Principal Executive Officer I', 'Executive', 'P.E.O I'), r('Principal Executive Officer II', 'Executive', 'P.E.O II'),
-  r('Senior Executive Officer', 'Executive', 'Snr. Exe. Officer', 'S.E.O'), r('Senior Executive Officer II', 'Executive', 'S.E.O II'),
-  r('Higher Executive Officer', 'Executive', 'H.E.O', 'Higher Exe. Officer'), r('Executive Officer', 'Executive', 'Exe. Officer'),
+  r('Chief Executive Officer', 'Executive', 'C.E.O'), r('Principal Executive Officer', 'Executive', 'Prin. Exe. Officer', 'P.E.O'),
+  r('Principal Executive Officer I', 'Executive', 'P.E.O I'), r('Principal Executive Officer II', 'Executive', 'P.E.O II'),
+  r('Senior Executive Officer', 'Executive', 'Snr. Exe. Officer', 'S.E.O', 'Snr. Executive Officer'), r('Senior Executive Officer II', 'Executive', 'S.E.O II'),
+  r('Higher Executive Officer', 'Executive', 'H.E.O', 'Higher Exe. Officer', 'Higher Exec. Officer'), r('Executive Officer', 'Executive', 'Exe. Officer'),
   r('Assistant Executive Officer', 'Executive', 'A.E.O'),
+  r('Chief Data Processing Officer', 'Data Processing', 'Chief Data Process. Officer', 'Chief D.P. Officer', 'C.D.P.O'),
+  r('Assistant Chief Data Processing Officer', 'Data Processing', 'A.C.D.P Officer', 'A.C.D.P.O', 'ACDPO'),
+  r('Principal Data Processing Officer', 'Data Processing', 'Prin. D.P. Officer', 'P.D.P.O', 'PDPO'),
+  r('Senior Data Processing Officer', 'Data Processing', 'S.D.P. Officer', 'S.D.P.O', 'SDPO'),
+  r('Data Processing Officer', 'Data Processing', 'D.P.O', 'DPO', 'D.P. Officer'),
   r('Chief Clerical Officer', 'Clerical', 'C.C.O'), r('Assistant Chief Clerical Officer', 'Clerical', 'A.C.C.O'),
-  r('Senior Clerical Officer', 'Clerical', 'S.C.O'), r('Clerical Officer', 'Clerical', 'C.O', 'C/O'),
-  r('Senior Court Clerk', 'Clerical', 'Snr. Court Clerk'), r('Court Clerk', 'Clerical'),
-  r('Chief Typist', 'Typing and Computer'), r('Assistant Chief Typist', 'Typing and Computer'), r('Senior Typist', 'Typing and Computer', 'Snr. Typist'),
-  r('Typist Grade I', 'Typing and Computer', 'Typist grd I'), r('Typist Grade II', 'Typing and Computer', 'Typist grd II'), r('Typist Grade III', 'Typing and Computer', 'Typist grd III'),
-  r('Computer Operator', 'Typing and Computer', 'Comp. Operator'),
+  r('Senior Clerical Officer', 'Clerical', 'S.C.O', 'Snr. Clerical Officer'), r('Clerical Officer', 'Clerical', 'C.O', 'C/O'), r('Clerical Assistant', 'Clerical'),
+  r('Chief Court Clerk', 'Clerical'), r('Senior Court Clerk', 'Clerical', 'Snr. Court Clerk'), r('Court Clerk', 'Clerical'),
+  r('Principal Confidential Secretary', 'Secretarial and Typing', 'Prin. Consec', 'Prin. Con. Sec.'),
+  r('Chief Typist', 'Secretarial and Typing'), r('Assistant Chief Typist', 'Secretarial and Typing'), r('Senior Typist', 'Secretarial and Typing', 'Snr. Typist'),
+  r('Typist Grade I', 'Secretarial and Typing', 'Typist grd I'), r('Typist Grade II', 'Secretarial and Typing', 'Typist grd II'), r('Typist Grade III', 'Secretarial and Typing', 'Typist grd III'),
+  r('Computer Operator', 'Secretarial and Typing', 'Comp. Operator'),
+  r('Principal Librarian', 'Library', 'Prin. Librarian'),
+  r('Chief Plant Operator', 'Plant and Works'),
   r('Chief Bailiff', 'Bailiffs'), r('Assistant Chief Bailiff', 'Bailiffs', 'Asst. Chief Bailiff'), r('Senior Bailiff', 'Bailiffs', 'Snr. Bailiff'), r('Bailiff', 'Bailiffs'),
-  r('Senior Store Officer', 'Stores', 'Snr. Store officer'), r('Store Officer', 'Stores'),
+  r('Chief Store Officer', 'Stores'), r('Senior Store Officer', 'Stores', 'Snr. Store officer'), r('Store Officer', 'Stores'),
   r('Chief Driver', 'Drivers'), r('Senior Driver', 'Drivers', 'Snr. Driver'), r('Driver', 'Drivers'),
   r('Head Messenger', 'Messengers', 'H/Messenger'), r('Senior Messenger', 'Messengers', 'Snr. Messenger', 'S/Messenger'), r('Messenger', 'Messengers'),
-  r('Head Watchman', 'Security', 'H/Watchman'), r('Senior Watchman', 'Security', 'Snr. Watchman'), r('Watchman', 'Security'),
+  r('Head Watchman', 'Security', 'H/Watchman', 'Head N Watchman', 'Head Night Watchman'), r('Senior Watchman', 'Security', 'Snr. Watchman'), r('Watchman', 'Security'),
   r('Head Cleaner', 'Cleaning', 'H/Cleaner'), r('Senior Cleaner', 'Cleaning', 'Snr. Cleaner'), r('Cleaner', 'Cleaning')
 ];
 const DOC_TYPES = ['Appointment letter', 'Acceptance of offer', 'Assumption of duty', 'Confirmation letter', 'Promotion letter', 'Posting letter',
@@ -102,6 +118,15 @@ function rankFinder(ranks) {
   ranks.forEach(x => [x.name, ...(x.aliases || [])].forEach(a => { if (!map.has(key(a))) map.set(key(a), x); }));
   return (s) => map.get(key(s)) || null;
 }
+// A Deputy Chief Registrar's portfolio, written with the rank ("DCR Magistracy",
+// "Deputy Chief Registrar (Litigation)"): the rank, and the portfolio apart, as it
+// changes with transfers.
+function splitPortfolio(s) {
+  const m = /^\s*(dcr|d\.c\.r\.?|deputy chief registrar)\b[\s,:(\-]*([a-z][a-z .&/]*?)\)?\s*$/i.exec(String(s || ''));
+  if (!m || !m[2].trim()) return null;
+  const portfolio = m[2].trim().replace(/\s+/g, ' ').split(' ').map(w => w.length <= 3 && /^[a-z]+$/i.test(w) && w === w.toUpperCase() ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  return { rank: 'Deputy Chief Registrar', portfolio };
+}
 const lgaMap = new Map(LGAS.flatMap(([name, ...aliases]) => [name, ...aliases].map(a => [key(a), name])));
 const findLga = (s) => lgaMap.get(key(s)) || '';
 function readGl(v) {
@@ -111,4 +136,46 @@ function readGl(v) {
   return Number.isInteger(n) && n >= 1 && n <= 17 && n !== 11 ? String(n).padStart(2, '0') : null; // no GL 11
 }
 
-module.exports = { getSettings, setSettings, rankFinder, findLga, readGl, key, LGAS: LGAS.map(x => x[0]), GLS, STATUS_LABELS, DEFAULTS };
+// Settings saved before the Seniority List: the new ranks and spellings, the
+// new cadres in their order, added once (what the Directorate added is kept).
+const UPGRADE = 'personnelUpgrade:seniority';
+async function upgradeSettings(log = () => {}) {
+  if (await meta().findOne({ _id: UPGRADE })) return;
+  const doc = await meta().findOne({ _id: KEY });
+  if (doc) {
+    const rename = (c) => c === 'Typing and Computer' ? 'Secretarial and Typing' : c;
+    const stored = (doc.cadres || []).map(rename);
+    const cadres = [...CADRES, ...stored.filter(c => !CADRES.some(d => d.toLowerCase() === c.toLowerCase()))];
+    const ranks = (doc.ranks || []).map(x => ({ ...x, cadre: rename(x.cadre) }));
+    for (const d of RANKS) {
+      const same = ranks.find(x => x.name.toLowerCase() === d.name.toLowerCase());
+      if (same) same.aliases = [...new Set([...(same.aliases || []), ...d.aliases])];
+      else ranks.push(d);
+    }
+    await meta().updateOne({ _id: KEY }, { $set: { cadres, ranks } });
+  }
+  await meta().insertOne({ _id: UPGRADE, at: new Date() }).catch(() => {});
+  const n = await rematchStaff();
+  log(`Personnel: ranks and cadres brought up to date for the Seniority List${n ? `; ${n} officer(s) matched to their rank` : ''}.`);
+}
+// Each officer's rank matched to the list in Settings: its proper name and
+// its cadre (and a DCR's portfolio apart). After the import, and whenever
+// the ranks change in Settings.
+async function rematchStaff() {
+  const { Staff } = require('../models');
+  const find = rankFinder((await getSettings()).ranks);
+  let n = 0;
+  for (const st of await Staff.find({ rank: { $nin: ['', null] } }, 'rank cadre portfolio')) {
+    const split = splitPortfolio(st.rank);
+    const r = find(split ? split.rank : st.rank);
+    if (!r) continue;
+    const set = {};
+    if (st.rank !== r.name) set.rank = r.name;
+    if (st.cadre !== r.cadre) set.cadre = r.cadre;
+    if (split && !st.portfolio) set.portfolio = split.portfolio;
+    if (Object.keys(set).length) { await Staff.updateOne({ _id: st._id }, { $set: set }); n++; }
+  }
+  return n;
+}
+
+module.exports = { upgradeSettings, rematchStaff, splitPortfolio, CADRES, getSettings, setSettings, rankFinder, findLga, readGl, key, LGAS: LGAS.map(x => x[0]), GLS, STATUS_LABELS, DEFAULTS };
