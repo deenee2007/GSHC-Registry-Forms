@@ -5,7 +5,7 @@
  * when online. The last good copy of each page, script and API answer is
  * kept, and used only when the network fails.
  */
-const SHELL = 'gshc-shell-v90';
+const SHELL = 'gshc-shell-v92';
 const API = 'gshc-api';
 
 const SHELL_FILES = [

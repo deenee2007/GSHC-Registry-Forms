@@ -534,7 +534,9 @@ Hon. Chief Judge) and the Directorate. An officer's work account, if any,
 is linked on the record as their work account (records linked before were
 moved to it once), so they never act on their own leave.
 
-* **The record:** name, sex, rank and cadre, grade level (01 to 17, or Cons.
+* **The record:** name, sex, rank and cadre (and, for a Deputy Chief
+  Registrar, the portfolio: Magistracy, Litigation…, kept apart from the
+  rank as it changes with transfers), grade level (01 to 17, or Cons.
   for the Chief Registrar) and step, highest qualification and others, date
   of birth, of first appointment, of present appointment and of
   confirmation, LGA, station, contract and its end, phone, email, address,
@@ -556,11 +558,14 @@ moved to it once), so they never act on their own leave.
 * **Printed lists, as the Directorate keeps them:** the **Nominal Roll**
   ("HIGH COURT OF JUSTICE STAFF NOMINAL ROLL AS AT" the year: S/No, Name,
   Sex, Highest Qualification, GL, PSN, DOB, DOFA, LGA, Contract, DOPA, and
-  the expected date of retirement by age or by service) and the **Staff
-  List** tab ("THE JUDICIARY, HIGH COURT OF JUSTICE GOMBE, STAFF LIST": the
-  officers in service by grade level, Cons. first, with Rank, GL, PSN, DOB,
-  DOFA, DOPA and both expected dates of retirement, the one that applies in
-  bold). Each prints landscape and downloads as CSV.
+  the expected date of retirement by age or by service) and the **Seniority
+  List** ("HIGH COURT OF JUSTICE GOMBE STATE, STAFF SENIORITY LIST AS AT" the
+  month: S/No, Name, Sex, Rank, Hig. Qual, GL, PSN, DOB, DOFA, LGA, DOPA and
+  both expected dates of retirement, the one that applies in bold). The
+  Seniority List is in order of grade level (Cons. first); within a grade
+  level by cadre, in the order of the cadres in Settings; then the earlier
+  date of present appointment, the earlier first appointment, and the older
+  officer. Each prints landscape and downloads as CSV.
 * **Record of service:** promotions, postings, confirmation, changes of
   status, notes and corrections, each dated with who recorded it.
 * **Documents folder:** scanned letters and certificates; a confidential one
@@ -569,11 +574,18 @@ moved to it once), so they never act on their own leave.
   first. Ranks and LGAs are tidied; dates are read day first; an Excel date
   with its day and month swapped is settled from the sheet's own expected
   date of retirement, and a record that cannot be settled is marked
-  **check dates** with the reason.
+  **check dates** with the reason. The ranks as the Directorate writes them
+  ("SNR. REGISTRAR II", "PRIN. EXE. OFFICER", "DCR MAGISTRACY") are
+  recognised, a DCR's portfolio kept apart. **⬇ Problems Report (Excel)**
+  gives the check as a spreadsheet, row by row, for whoever keeps the roll.
+  For officers already on the roll, **✎ Fill In Missing Details** adds from
+  the file what their record lacks (highest qualification, sex, LGA,
+  portfolio, station, phone, email), changing nothing already entered.
 * **Print and Excel** in the columns of the paper roll; a **Summary** by
   station, cadre, grade level and LGA.
 * **Settings, Personnel:** stations, ranks (with cadre and other spellings),
-  cadres and kinds of documents. Clear Test Data clears the roll, staff
+  the cadres in their order of seniority (moved with ↑ and ↓), and kinds of
+  documents. Changing a rank's cadre moves its officers with it. Clear Test Data clears the roll, staff
   folders and leave made in training (the settings stay).
 
 **🌴 Leave.** An application starts from the officer's record: by the

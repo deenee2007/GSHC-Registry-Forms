@@ -1209,3 +1209,8 @@ button.dash-card:hover { border-color: var(--green-500); }
 /* Cash flow: the DCR desk */
 .cf-warn { color: var(--danger); font-weight: 600; }
 .cfb-grand--off { background: #fdf1ef; color: #7b1d14; }
+
+/* Settings: a list in order (the cadres) */
+.settings-order { margin: .3rem 0 .6rem; padding-left: 1.6rem; max-width: 34rem; }
+.settings-order__row { margin-bottom: .3rem; }
+.settings-order__row input { width: calc(100% - 7.5rem); padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 7px; margin-right: .3rem; }
