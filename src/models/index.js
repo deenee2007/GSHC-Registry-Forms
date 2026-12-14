@@ -40,6 +40,7 @@ const UserSchema = new Schema({
   pinFailures:  { type: Number, default: 0 },
   pinLockedUntil: Date,
   mustChangePassword: { type: Boolean, default: true },
+  tempPasswordAt: { type: Date, default: null },                // when a one time password or activation code was given (they expire)
   active:       { type: Boolean, default: true },
   failedLogins: { type: Number, default: 0 },
   lockedUntil:  Date,

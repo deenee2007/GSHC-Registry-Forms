@@ -122,7 +122,7 @@ router.post('/users', wrap(async (req, res) => {
   const user = await User.create({
     ...fields, username,
     passwordHash: await pw.hash(tempPassword || require('crypto').randomBytes(24).toString('base64url')),
-    mustChangePassword: true
+    mustChangePassword: true, tempPasswordAt: tempPassword ? new Date() : null
   });
   await audit.log(req, 'user_created', { details: { username, invited: invite } });
   if (invite) {
@@ -181,7 +181,7 @@ router.post('/users/:id/reset-password', wrap(async (req, res) => {
   if (!user) throw new HttpError(404, 'User not found.');
   const tempPassword = pw.temporaryPassword();
   user.passwordHash = await pw.hash(tempPassword);
-  user.mustChangePassword = true; user.failedLogins = 0; user.lockedUntil = null;
+  user.mustChangePassword = true; user.failedLogins = 0; user.lockedUntil = null; user.tempPasswordAt = new Date();
   await user.save();
   await links.endSessions(user._id);
   await audit.log(req, 'password_reset', { details: { username: user.username } });

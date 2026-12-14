@@ -109,10 +109,24 @@ domain.
 ## Security
 * Passwords hashed with bcrypt; minimum 8 characters with letters and numbers.
 * Sessions held on the server (MongoDB), in secure cookies, with automatic
-  sign out after inactivity.
+  sign out after 60 minutes without activity, and after 12 hours however
+  active (everyone signs in again).
 * Every permission and every record lock is enforced by the server.
-* Accounts lock for 15 minutes after 5 failed sign ins; signing locks after
-  5 wrong PINs.
+* Accounts lock for 15 minutes after 5 wrong passwords, whether at the sign
+  in screen or inside the system (change password, My Signature, signing
+  PIN, email); signing locks after 5 wrong PINs. Each attempt is counted in
+  the database before it is checked, so guesses sent together cannot get
+  past the limit. Sign in attempts are also limited per computer.
+* A one time password or activation code works for 7 days; after that the
+  administrator (or the Directorate of Personnel) gives a new one.
+* Units: a user reaches the units given to them in Settings, Users. Only the
+  Hon. Chief Judge, the Chief Registrar and administrators reach every unit
+  without units given; any other account without units reaches none.
+* Spreadsheet downloads keep a value starting with = + - or @ as text, so it
+  cannot run as an Excel formula; uploaded files are served back under
+  cleaned names.
+* Check the packages for known flaws with `npm audit --omit=dev` before each
+  release, and update them (`npm audit fix`).
 * Signature images are private Cloudinary assets, served only to users who
   can view the record.
 * Every action is written to an audit log.

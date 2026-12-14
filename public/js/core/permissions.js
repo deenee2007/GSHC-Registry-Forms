@@ -19,8 +19,8 @@
     if (isAdmin(user)) return true;
     // The Directorate of Personnel: only those given it.
     if (unitKey === 'personnel') return user.unitKeys.includes(unitKey);
-    // Roles held only for the cash flow give no unit.
-    if (!user.unitKeys.length) return unitRoles(user).length > 0;
+    // Without units given: only the Hon. Chief Judge and the Chief Registrar reach every unit.
+    if (!user.unitKeys.length) return (user.signerRoles || []).some(r => ['chief_judge', 'chief_registrar'].includes(r));
     return user.unitKeys.includes(unitKey);
   }
 

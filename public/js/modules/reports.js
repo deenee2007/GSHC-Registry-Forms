@@ -179,7 +179,7 @@
 
       // ── Download: CSV with a byte order mark, so Excel opens it correctly ──
       function downloadCsv(r) {
-        const cell = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const cell = (v) => { /* A cell starting with = + - @ would run as an Excel formula: kept as text. */ let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
         const lines = [];
         const row = (...cells) => lines.push(cells.map(cell).join(','));
         const t = r.totals;

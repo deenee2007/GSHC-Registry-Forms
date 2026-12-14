@@ -20,6 +20,7 @@ const fileStore = require('../services/fileStore');
 const audit = require('../services/audit');
 const { HttpError, requireLogin, isAdmin } = require('../middleware/auth');
 
+const { disposition } = require('../services/download');
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 router.use(requireLogin);
@@ -360,7 +361,7 @@ router.get('/documents/:id/file', wrap(async (req, res) => {
   const f = await fileStore.read(d.file);
   if (!f) throw new HttpError(404, 'The document file is missing.');
   await audit.log(req, 'staff_document_opened', { details: { staffId: String(d.staff), documentId: String(d._id), confidential: d.confidential } });
-  res.set({ 'Content-Type': f.contentType, 'Content-Disposition': `inline; filename="${d.file.name}"`, 'Cache-Control': 'private, no-store' }).send(f.buffer);
+  res.set({ 'Content-Type': f.contentType, 'Content-Disposition': disposition('inline', d.file.name, 'document'), 'Cache-Control': 'private, no-store' }).send(f.buffer);
 }));
 router.delete('/documents/:id', wrap(async (req, res) => {
   const d = await loadDoc(req);

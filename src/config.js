@@ -76,6 +76,10 @@ const config = {
 
   loginMaxAttempts: 5,
   loginLockMinutes: 15,
+  // A one time password or activation code works this many days, then a new one is needed.
+  tempPasswordDays: 7,
+  // However active, a sign in lasts at most this many hours; then everyone signs in again.
+  sessionMaxHours: 12,
   pinMaxAttempts: 5,
   pinLockMinutes: 15
 };

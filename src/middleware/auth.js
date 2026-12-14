@@ -4,6 +4,7 @@
  * so a changed privilege or a deactivated account takes effect at once.
  */
 const { User } = require('../models');
+const config = require('../config');
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -13,6 +14,12 @@ async function loadUser(req, res, next) {
   try {
     req.user = null;
     if (req.session && req.session.userId) {
+      // However active, a sign in lasts at most config.sessionMaxHours.
+      if (!req.session.startedAt) req.session.startedAt = Date.now();
+      if (Date.now() - req.session.startedAt > config.sessionMaxHours * 3600000) {
+        req.session.userId = null;
+        return next();
+      }
       const user = await User.findById(req.session.userId);
       if (user && user.active) req.user = user;
       else req.session.userId = null;
@@ -39,20 +46,22 @@ function requireAdmin(req, res, next) {
 
 const isAdmin = (user) => !!user && user.role === 'admin';
 
-// Unit access: admins and users with no unit restriction reach every unit,
-// except the Directorate of Personnel (staff records), which only those
-// given it in Settings, Users, can open.
-// Roles held only for the cash flow (the CJ's aide, the DCR Admin and
-// Finance, the Accountant) give no unit: such a person reaches a unit only
-// when it is given to them in Settings, Users.
+// Unit access: a user reaches the units given to them in Settings, Users.
+// Only administrators, the Hon. Chief Judge and the Chief Registrar reach
+// every unit without units given, except the Directorate of Personnel (staff
+// records), which only those given it can open. Any other account with no
+// unit (a Judge or Registrar whose units were left blank, a role held only
+// for the cash flow) reaches none.
 const CLOSED_UNITS = ['personnel'];
 const OFFICE_ROLES = ['cj_aide', 'dcr_admin_finance', 'accountant'];
+const ALL_UNIT_ROLES = ['chief_judge', 'chief_registrar'];
 const unitRoles = (user) => (user.signerRoles || []).filter(r => !OFFICE_ROLES.includes(r));
+const reachesAll = (user) => (user.signerRoles || []).some(r => ALL_UNIT_ROLES.includes(r));
 function canAccessUnit(user, unitKey) {
   if (!user) return false;
   if (isAdmin(user)) return true;
   if (CLOSED_UNITS.includes(unitKey)) return user.unitKeys.includes(unitKey);
-  return !user.unitKeys.length ? unitRoles(user).length > 0 : user.unitKeys.includes(unitKey);
+  return !user.unitKeys.length ? reachesAll(user) : user.unitKeys.includes(unitKey);
 }
 
 function can(user, action) {
@@ -70,4 +79,4 @@ function requireAppHeader(req, res, next) {
   next();
 }
 
-module.exports = { OFFICE_ROLES, unitRoles, HttpError, loadUser, requireLogin, allowTempPassword, requireAdmin, isAdmin, canAccessUnit, can, requireAppHeader };
+module.exports = { OFFICE_ROLES, ALL_UNIT_ROLES, reachesAll, unitRoles, HttpError, loadUser, requireLogin, allowTempPassword, requireAdmin, isAdmin, canAccessUnit, can, requireAppHeader };

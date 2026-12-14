@@ -9,7 +9,7 @@
   window.App = window.App || {};
   window.App.modules = window.App.modules || {};
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csvCell = (v) => { /* A cell starting with = + - @ would run as an Excel formula: kept as text. */ let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const feesText = (r) => r.fees.map(f => `${f.item}${f.qty > 1 ? ' × ' + f.qty : ''}`).join('; ');
 
   async function render(box, ctx, unitKey) {

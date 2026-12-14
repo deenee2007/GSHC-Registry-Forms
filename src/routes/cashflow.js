@@ -42,6 +42,7 @@ const settings = require('../services/settings');
 const { verifyPin } = require('./me');
 const { HttpError, requireLogin, isAdmin } = require('../middleware/auth');
 
+const { disposition } = require('../services/download');
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 router.use(requireLogin);
@@ -605,7 +606,7 @@ router.get('/:id/files/:i', wrap(async (req, res) => {
   if (!a) throw new HttpError(404, 'Attachment not found.');
   const f = await fileStore.read(a.file);
   if (!f) throw new HttpError(404, 'The file is missing.');
-  res.set('Content-Type', f.contentType).set('Content-Disposition', `inline; filename="${String(a.name || 'attachment').replace(/"/g, '')}"`).set('Cache-Control', 'private, no-store').send(f.buffer);
+  res.set('Content-Type', f.contentType).set('Content-Disposition', disposition('inline', a.name, 'attachment')).set('Cache-Control', 'private, no-store').send(f.buffer);
 }));
 
 router.get('/:id/signature', wrap(async (req, res) => {
