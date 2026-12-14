@@ -9,7 +9,7 @@
   window.App = window.App || {};
   window.App.modules = window.App.modules || {};
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csvCell = (v) => { /* A cell starting with = + - @ would run as an Excel formula: kept as text. */ let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const years = (y) => y >= 1 ? `${y} yr${y === 1 ? '' : 's'}` : y > 0 ? `${Math.max(1, Math.round(y * 12))} mth` : '';
   const age = (days) => days >= 365 ? `${Math.round(days / 365.25 * 10) / 10} yrs` : days >= 30 ? `${Math.floor(days / 30.44)} months` : `${days} day${days === 1 ? '' : 's'}`;
 

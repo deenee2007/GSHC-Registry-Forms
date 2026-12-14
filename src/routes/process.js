@@ -40,6 +40,7 @@ const registerImport = require('../services/registerImport');
 const { verifyPin } = require('./me');
 const { HttpError, requireLogin, canAccessUnit, can, isAdmin } = require('../middleware/auth');
 
+const { disposition } = require('../services/download');
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 router.use(requireLogin);
@@ -336,7 +337,7 @@ router.get('/cases/:id/receipt', wrap(async (req, res) => {
   if (!c.receipt) throw new HttpError(404, 'No receipt was uploaded.');
   const f = await fileStore.read(c.receipt);
   if (!f) throw new HttpError(404, 'The receipt file is missing.');
-  res.set('Content-Type', f.contentType).set('Content-Disposition', `inline; filename="${c.receipt.name || 'receipt'}"`).set('Cache-Control', 'private, no-store');
+  res.set('Content-Type', f.contentType).set('Content-Disposition', disposition('inline', c.receipt.name, 'receipt')).set('Cache-Control', 'private, no-store');
   res.send(f.buffer);
 }));
 
@@ -415,8 +416,7 @@ router.get('/documents/:id/file', wrap(async (req, res) => {
   const { d } = await loadDoc(req.params.id, req.user);
   const f = await fileStore.read(d.file);
   if (!f) throw new HttpError(404, 'The document file is missing.');
-  const name = (d.file.name || 'document').replace(/"/g, '');
-  res.set('Content-Type', f.contentType).set('Content-Disposition', `inline; filename="${name}"`).set('Cache-Control', 'private, no-store');
+  res.set('Content-Type', f.contentType).set('Content-Disposition', disposition('inline', d.file.name, 'document')).set('Cache-Control', 'private, no-store');
   res.send(f.buffer);
 }));
 
@@ -873,7 +873,7 @@ router.get('/processes/:id/receipt', wrap(async (req, res) => {
   if (!p.receipt) throw new HttpError(404, 'No receipt was uploaded.');
   const f = await fileStore.read(p.receipt);
   if (!f) throw new HttpError(404, 'The receipt file is missing.');
-  res.set('Content-Type', f.contentType).set('Content-Disposition', `inline; filename="${(p.receipt.name || 'receipt').replace(/"/g, '')}"`).set('Cache-Control', 'private, no-store');
+  res.set('Content-Type', f.contentType).set('Content-Disposition', disposition('inline', p.receipt.name, 'receipt')).set('Cache-Control', 'private, no-store');
   res.send(f.buffer);
 }));
 

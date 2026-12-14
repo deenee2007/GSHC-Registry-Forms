@@ -9,6 +9,7 @@ const pw = require('../services/passwords');
 const mail = require('../services/mail');
 const links = require('../services/passwordLinks');
 const audit = require('../services/audit');
+const attempts = require('../services/attempts');
 const { HttpError, requireLogin, allowTempPassword } = require('../middleware/auth');
 
 const router = express.Router();
@@ -38,24 +39,27 @@ router.post('/login', loginLimiter, wrap(async (req, res) => {
     await pw.compare(password, await dummyHash()); // even out timing
     throw new HttpError(401, BAD_LOGIN);
   }
-  if (user.lockedUntil && user.lockedUntil > new Date()) {
+  // Each attempt is counted in the database before the password is compared,
+  // so guesses sent together cannot get past the limit.
+  const result = await attempts.check(user._id, 'password', password, user.passwordHash);
+  if (result === 'locked') {
     throw new HttpError(429, 'This account is temporarily locked after repeated failed sign ins. Try again later.');
   }
-  if (!(await pw.compare(password, user.passwordHash))) {
-    user.failedLogins += 1;
-    if (user.failedLogins >= config.loginMaxAttempts) {
-      user.lockedUntil = new Date(Date.now() + config.loginLockMinutes * 60000);
-      user.failedLogins = 0;
-    }
-    await user.save();
+  if (result === 'wrong') {
     await audit.log({ ip: req.ip }, 'login_failed', { details: { username } });
     throw new HttpError(401, BAD_LOGIN);
   }
 
+  // A one time password or activation code not used within the days allowed has expired.
+  if (user.mustChangePassword && user.tempPasswordAt && Date.now() - user.tempPasswordAt.getTime() > config.tempPasswordDays * 864e5) {
+    await audit.log({ ip: req.ip }, 'login_expired_temp_password', { details: { username } });
+    throw new HttpError(403, `This one time password (or activation code) has expired: it works for ${config.tempPasswordDays} days. Ask the administrator (or, for a personal staff account, the Directorate of Personnel) for a new one.`);
+  }
   user.failedLogins = 0; user.lockedUntil = null; user.lastLoginAt = new Date();
   await user.save();
   await new Promise((resolve, reject) => req.session.regenerate(e => (e ? reject(e) : resolve())));
   req.session.userId = String(user._id);
+  req.session.startedAt = Date.now();
   req.user = user;
   await audit.log(req, 'login');
   res.json({ user: user.toSafeJSON() });
@@ -72,12 +76,12 @@ router.get('/me', allowTempPassword, requireLogin, (req, res) => res.json({ user
 
 router.post('/change-password', allowTempPassword, requireLogin, wrap(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
-  if (!(await pw.compare(currentPassword, req.user.passwordHash))) throw new HttpError(400, 'Current password is incorrect.');
+  await attempts.ownPassword(req.user, currentPassword, 'Current password is incorrect.');
   const problem = pw.checkPassword(newPassword);
   if (problem) throw new HttpError(400, problem);
   if (await pw.compare(newPassword, req.user.passwordHash)) throw new HttpError(400, 'Choose a password different from the current one.');
   req.user.passwordHash = await pw.hash(newPassword);
-  req.user.mustChangePassword = false;
+  req.user.mustChangePassword = false; req.user.tempPasswordAt = null;
   await req.user.save();
   await links.endSessions(req.user._id, req.sessionID); // sign out other browsers
   await audit.log(req, 'password_changed');
@@ -130,7 +134,7 @@ router.post('/reset', resetLimiter, wrap(async (req, res) => {
   if (problem) throw new HttpError(400, problem);
   const user = await User.findById(rec.user._id);
   user.passwordHash = await pw.hash(req.body.newPassword);
-  user.mustChangePassword = false; user.failedLogins = 0; user.lockedUntil = null;
+  user.mustChangePassword = false; user.tempPasswordAt = null; user.failedLogins = 0; user.lockedUntil = null;
   await user.save();
   rec.usedAt = new Date();
   await rec.save();

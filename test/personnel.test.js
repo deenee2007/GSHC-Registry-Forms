@@ -212,10 +212,13 @@ test('the Directorate of Personnel is a unit: only those given it open it, with 
   const loose = await makeUser({ fullName: 'Loose Privilege', email: 'loose@example.com', unitKeys: ['hc1'], privileges: ['personnel_view'] });
   assert.equal((await loose.get('/api/personnel/staff')).status, 403);
   assert.ok(!(await units(loose)).includes('personnel'));
-  // A signer with no unit reaches every court, but not the Directorate.
-  const judge = await makeUser({ fullName: 'All Courts Judge', email: 'allcourts@example.com', signerRoles: ['judge'] });
-  const seen = await units(judge);
-  assert.ok(seen.includes('hc1') && seen.includes('hc9'), 'every court');
+  // Without units given, only the Hon. Chief Judge and the Chief Registrar reach every
+  // court (not the Directorate); any other signer whose units were left blank reaches none.
+  const judge = await makeUser({ fullName: 'No Unit Judge', email: 'allcourts@example.com', signerRoles: ['judge'] });
+  assert.deepEqual(await units(judge), [], 'a judge with no unit given: no court');
+  const cr = await makeUser({ fullName: 'The Chief Registrar', email: 'cr-all@example.com', signerRoles: ['chief_registrar'] });
+  const seen = await units(cr);
+  assert.ok(seen.includes('hc1') && seen.includes('hc9'), 'the Chief Registrar: every court');
   assert.ok(!seen.includes('personnel'), 'not the staff records');
   // Leave is for everyone who signs in: no unit or privilege needed.
   assert.equal((await loose.get('/api/leave/settings')).status, 200);

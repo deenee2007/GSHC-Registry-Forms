@@ -61,13 +61,13 @@ async function activate(req, staff, { email }) {
   const code = activationCode();
   if (user) {
     // Reactivated: a new code; the account and its history stay.
-    Object.assign(user, { active: true, passwordHash: await pw.hash(code), mustChangePassword: true, failedLogins: 0, lockedUntil: null });
+    Object.assign(user, { active: true, passwordHash: await pw.hash(code), mustChangePassword: true, tempPasswordAt: new Date(), failedLogins: 0, lockedUntil: null });
     if (mailTo) user.email = mailTo;
   } else {
     const clash = await User.findOne({ username: name });
     if (clash) throw bad(409, `The sign in name ${name} is already used by another account (${clash.fullName}). Ask the administrator to rename that account.`);
     user = new User({ username: name, kind: 'personal', fullName: staff.name, title: staff.title || '', email: mailTo || undefined,
-      passwordHash: await pw.hash(code), mustChangePassword: true, role: 'user', unitKeys: [], privileges: [], signerRoles: [] });
+      passwordHash: await pw.hash(code), mustChangePassword: true, tempPasswordAt: new Date(), role: 'user', unitKeys: [], privileges: [], signerRoles: [] });
   }
   await user.save();
   staff.user = user._id;
@@ -82,7 +82,7 @@ async function newCode(req, staff) {
   const user = staff.user ? await User.findById(staff.user) : null;
   if (!user || !user.active) throw bad(409, `${staff.name} has no active account. Activate it first.`);
   const code = activationCode();
-  Object.assign(user, { passwordHash: await pw.hash(code), mustChangePassword: true, failedLogins: 0, lockedUntil: null });
+  Object.assign(user, { passwordHash: await pw.hash(code), mustChangePassword: true, tempPasswordAt: new Date(), failedLogins: 0, lockedUntil: null });
   await user.save();
   await links.endSessions(user._id);
   return { user, code, emailed: await sendLinkIfEmail(req, user) };
