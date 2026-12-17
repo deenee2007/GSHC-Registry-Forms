@@ -310,6 +310,9 @@ h1 { font-size: 1.35rem; margin: 0; }
 
 /* ── Cause List document styles ── */
 .doc-cl-date   { font-size: 11pt; font-weight: 700; margin: 6px 0 2px; }
+/* A weekly cause list: a heading for each day, kept with its table */
+.doc-cl-day    { font-size: 11pt; font-weight: 700; margin: 12px 0 4px; padding: 3px 6px; border-left: 4px solid #0b5d33; background: #eef5f0; break-after: avoid; page-break-after: avoid; }
+.doc-cl-day + .doc-cl-table { break-before: avoid; page-break-before: avoid; }
 .doc-cl-judge  { font-size: 11pt; font-weight: 700; margin: 2px 0 10px; }
 .doc-cl-table  { font-size: 9.5pt; }
 .doc-cl-table th { background: #f0f4f1; font-size: 9pt; }
@@ -1214,3 +1217,7 @@ button.dash-card:hover { border-color: var(--green-500); }
 .settings-order { margin: .3rem 0 .6rem; padding-left: 1.6rem; max-width: 34rem; }
 .settings-order__row { margin-bottom: .3rem; }
 .settings-order__row input { width: calc(100% - 7.5rem); padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 7px; margin-right: .3rem; }
+
+/* Drawing a weekly cause list: each day in its own box */
+.cl-week { display: flex; flex-direction: column; gap: .7rem; margin-bottom: .8rem; }
+.cl-day h3 { margin: 0 0 .3rem; font-size: .95rem; color: var(--green-900); }

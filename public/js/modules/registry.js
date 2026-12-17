@@ -1495,7 +1495,7 @@
 
   "cause-list": {
     "label": "Cause List",
-    "description": "Generates the daily cause list for the court sitting.",
+    "description": "Generates the cause list for the court sitting: for one day, or for a week (Monday to Friday) with a heading for each day.",
     "schema": [
       { "section": "Court & Sitting Details" },
       {
@@ -1525,8 +1525,19 @@
         ]
       },
       {
+        "name": "listFor",
+        "label": "Cause list for",
+        "type": "select",
+        "options": [
+          { "value": "day", "label": "One day" },
+          { "value": "week", "label": "A week (Monday to Friday), a heading for each day" }
+        ],
+        "defaultValue": "day",
+        "help": "For a week, give each case its day in the Day column below; the cases are printed under a heading for each day"
+      },
+      {
         "name": "sittingDate",
-        "label": "Date of Sitting",
+        "label": "Date of Sitting (for a week: the Monday)",
         "type": "date",
         "required": true
       },
@@ -1552,6 +1563,7 @@
         "required": true,
         "full": true,
         "columns": [
+          { "name": "day",        "label": "Day (a weekly list)", "type": "date" },
           { "name": "suitNumber", "label": "Suit No." },
           { "name": "parties",    "label": "Parties (Plaintiff v. Defendant)" },
           { "name": "nature",     "label": "Nature of Case" },

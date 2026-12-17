@@ -491,7 +491,12 @@ and a disposal goes to the Case Register. Parties and counsel with an
 email are told each date fixed or changed. Day, week and month views;
 diary dates also show on Home and in the day before email. **📋 Draw Cause
 List** takes the day's cases in order, with any others added, into the
-court's Cause List form to check, save and sign as usual.
+court's Cause List form to check, save and sign as usual. From the Week
+view, **📋 Draw Weekly Cause List** does the same for Monday to Friday of
+that week: one Cause List, headed with the week, with a heading for each
+day and that day's cases under it (a day with no case is left out). Each
+day of the list counts as a court date for Upcoming Court Dates and the
+reminders.
 
 **Today in Court.** Home shows each court's cases for the day from the
 diary, with **Record Outcome** (only on or after the day of a sitting), and
