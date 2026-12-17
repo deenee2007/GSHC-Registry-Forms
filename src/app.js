@@ -63,6 +63,7 @@ function createApp() {
   api.use('/hearings', require('./routes/hearings'));
   api.use('/process', require('./routes/process'));
   api.use('/diary', require('./routes/diary'));
+  api.use('/holidays', require('./routes/holidays'));
   api.use('/statistics', require('./routes/statistics'));
   api.use('/personnel', require('./routes/personnel'));
   api.use('/leave', require('./routes/leave'));

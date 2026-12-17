@@ -60,11 +60,27 @@
   async function sendWithLimit(send) {
     try { return await send(false); }
     catch (e) {
-      if (!(e.body && e.body.full)) throw e;
+      if (!(e.body && (e.body.full || e.body.holiday))) throw e;
       if (!confirm(e.message + '\n\nFix it on that day anyway?')) return null;
       return send(true);
     }
   }
+
+  // A warning under a date box when the day chosen is a public holiday.
+  function holidayNote(ctx, input) {
+    const note = ctx.ui.el('div', { class: 'notice notice--warn holiday-note', hidden: 'hidden', role: 'status' });
+    const check = async () => {
+      note.hidden = true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.value)) return;
+      try {
+        const h = (await ctx.api.get(`/holidays?from=${input.value}&to=${input.value}`)).holidays;
+        if (h.length) { note.textContent = `🎉 ${longDay(input.value)} is a public holiday: ${h.map(x => x.name).join(' and ')}. Check before fixing a case on it.`; note.hidden = false; }
+      } catch (e) { /* offline: the server still warns */ }
+    };
+    input.addEventListener('change', check); check();
+    return note;
+  }
+  const holidayBadge = (el, names) => names && names.length ? el('span', { class: 'holiday-badge', title: 'Public holiday' }, `🎉 Public holiday: ${names.join(' and ')}`) : null;
 
   // + Fix a Date: a case from the register (or typed in), the day, time and business.
   async function fix(ctx, unit, opts = {}) {
@@ -79,8 +95,6 @@
     const typedBox = el('div', { class: 'form-grid' }, [ui.field('Suit number *', suit), ui.field('Name of case', parties), ui.field('Type of case', nature), ui.field('Counsel', counsel)]);
     const syncSrc = () => { picker.node.hidden = !fromRegister.checked; typedBox.hidden = fromRegister.checked; };
     [fromRegister, typed].forEach(r => r.addEventListener('change', syncSrc));
-    if (!cases.length) { typed.checked = true; fromRegister.disabled = true; }
-    syncSrc();
     const date = el('input', { type: 'date', value: opts.date || addDays(iso(new Date()), 1) });
     const time = el('input', { type: 'time', value: '09:00' });
     const biz = businessPick(ui, meta.businessTypes, opts.business);
@@ -88,10 +102,13 @@
     const body = el('div', null, [
       el('div', { class: 'check-row' }, [el('label', { class: 'check check--plain' }, [fromRegister, ' A case in the Case Register']), el('label', { class: 'check check--plain' }, [typed, ' A case not in the register (type it)'])]),
       picker.node, typedBox,
-      el('div', { class: 'form-grid' }, [ui.field('Date *', date), ui.field('Time', time)]),
+      el('div', { class: 'form-grid' }, [ui.field('Date *', date), ui.field('Time', time)]), holidayNote(ctx, date),
       ui.field('Coming up for *', biz.pick), biz.otherRow, ui.field('Notes', notes),
       meta.dailyLimit ? el('p', { class: 'muted' }, `At most ${meta.dailyLimit} cases a day are set for each court; you are warned when a day is full.`) : null
     ]);
+    // Set after the radios share one group, or the browser keeps the first one ticked.
+    if (!cases.length) { typed.checked = true; fromRegister.disabled = true; }
+    syncSrc();
     return ui.modal(`Fix a Date · ${unit.name}`, body, {
       confirmText: 'Fix Date',
       onConfirm: async () => {
@@ -116,7 +133,7 @@
     const notes = el('textarea', { rows: 2 }, e.notes || '');
     return ui.modal(`Change Date · ${e.suitNumber}`, el('div', null, [
       el('p', { class: 'muted' }, e.parties || ''),
-      el('div', { class: 'form-grid' }, [ui.field('Date', date), ui.field('Time', time)]),
+      el('div', { class: 'form-grid' }, [ui.field('Date', date), ui.field('Time', time)]), holidayNote(ctx, date),
       ui.field('Coming up for', biz.pick), biz.otherRow, ui.field('Notes', notes)
     ]), {
       confirmText: 'Save',
@@ -145,7 +162,7 @@
       el('p', { class: 'muted' }, `${e.parties || ''} · ${e.business}, ${longDay(e.date)}`),
       ui.field('What happened *', what),
       el('h3', null, 'Adjourned to'),
-      el('div', { class: 'form-grid' }, [ui.field('Next date', nextDate, 'Leave empty if no date was fixed.'), ui.field('Time', nextTime)]),
+      el('div', { class: 'form-grid' }, [ui.field('Next date', nextDate, 'Leave empty if no date was fixed.'), ui.field('Time', nextTime)]), holidayNote(ctx, nextDate),
       ui.field('Coming up for', biz.pick), biz.otherRow,
       e.caseId ? el('div', null, [ui.field('Disposed of?', disposal, 'Choosing a remark records it in the Case Register.'), otherRow]) : null
     ]), {
@@ -163,7 +180,7 @@
   // The cases of a day (or of each day of a week, Monday to Friday), in
   // order, with others added, into the Cause List form. A week makes one
   // document with a heading for each day; a day with no case is left out.
-  async function drawCauseList(ctx, unit, days, entries) {
+  async function drawCauseList(ctx, unit, days, entries, holidays = {}) {
     const { ui, api, workflow: wf, user } = ctx;
     const el = ui.el;
     const weekly = days.length > 1;
@@ -186,14 +203,15 @@
             el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move down', onclick: move(1) }, '↓')]);
         }));
         if (!rows.length) box.appendChild(el('p', { class: 'muted' }, weekly ? 'No case in the diary for this day: left out of the list.' : 'No case in the diary for this day. Add the cases below.'));
-        return weekly ? el('div', { class: 'cl-day' }, [el('h3', null, `${dayName(d)} · ${rows.length} case${rows.length === 1 ? '' : 's'}`), box]) : box;
+        const hol = holidays[d] && holidays[d].length ? el('div', { class: 'notice notice--warn holiday-note' }, `🎉 ${weekly ? dayName(d) : 'This day'} is a public holiday: ${holidays[d].join(' and ')}.${rows.length ? ' Check whether the court sits, or move these cases.' : ''}`) : null;
+        return weekly ? el('div', { class: 'cl-day' + (hol ? ' is-holiday' : '') }, [el('h3', null, `${dayName(d)} · ${rows.length} case${rows.length === 1 ? '' : 's'}`), hol, box]) : el('div', null, [hol, box]);
       }));
     }
     render();
     // Add a case not in the diary (that day, or the day chosen in a week).
     const scheduled = new Set(entries.map(e => `${e.date}|${e.suitNumber}`));
     const picker = casePicker(ui, cases);
-    const daySel = el('select', { 'aria-label': 'Day' }, days.map(d => el('option', { value: d }, dayName(d))));
+    const daySel = el('select', { 'aria-label': 'Day' }, days.map(d => el('option', { value: d }, `${dayName(d)}${holidays[d] && holidays[d].length ? ' (public holiday)' : ''}`)));
     const stage = el('input', { type: 'text', placeholder: 'Coming up for, e.g. Mention' });
     const alsoDiary = el('input', { type: 'checkbox' }); alsoDiary.checked = true;
     const addBtn = el('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: async () => {
@@ -310,21 +328,28 @@
         try { r = await api.get(`/diary?unitKey=${encodeURIComponent(unit.key)}&from=${from}&to=${to}`); }
         catch (e) { out.replaceChildren(ui.empty(e.offline ? 'The diary needs the internet.' : e.message)); return; }
         meta = r;
+        // The public holidays of the days shown: date -> names.
+        const hol = {};
+        (r.holidays || []).forEach(h => { (hol[h.date] = hol[h.date] || []).push(h.name); });
         actions.replaceChildren(...[
           r.canWrite ? el('button', { class: 'btn btn--primary', onclick: async () => { const e = await fix(ctx, unit, { date: view === 'day' ? day : undefined }); if (e) { day = e.date; load(); } } }, '+ Fix a Date') : null,
-          view === 'day' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => drawCauseList(ctx, unit, [day], r.entries.filter(e => e.status === 'fixed')) }, '📋 Draw Cause List') : null,
+          view === 'day' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => drawCauseList(ctx, unit, [day], r.entries.filter(e => e.status === 'fixed'), hol) }, '📋 Draw Cause List') : null,
           // The week, Monday to Friday, as one cause list with a heading for each day.
-          view === 'week' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => { const m = monday(day); drawCauseList(ctx, unit, [0, 1, 2, 3, 4].map(i => addDays(m, i)), r.entries.filter(e => e.status === 'fixed')); } }, '📋 Draw Weekly Cause List') : null,
-          view !== 'month' ? el('button', { class: 'btn btn--ghost', onclick: () => print(r.entries) }, '🖨 Print') : null
+          view === 'week' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => { const m = monday(day); drawCauseList(ctx, unit, [0, 1, 2, 3, 4].map(i => addDays(m, i)), r.entries.filter(e => e.status === 'fixed'), hol); } }, '📋 Draw Weekly Cause List') : null,
+          view !== 'month' ? el('button', { class: 'btn btn--ghost', onclick: () => print(r.entries, hol) }, '🖨 Print') : null
         ].filter(Boolean));
-        if (view === 'month') return month(r.entries);
+        if (view === 'month') return month(r.entries, hol);
         title.textContent = view === 'day' ? longDay(day) : `Week of ${longDay(from)}`;
         const days = view === 'day' ? [day] : Array.from({ length: 7 }, (_, i) => addDays(from, i));
         out.replaceChildren(...days.map(d => {
           const list = r.entries.filter(e => e.date === d);
-          if (view === 'week' && !list.length) return el('div', { class: 'diary-day diary-day--empty' }, [el('h3', null, longDay(d)), el('p', { class: 'muted' }, 'Nothing fixed.')]);
-          return el('div', { class: 'diary-day' }, [
-            view === 'week' ? el('h3', null, `${longDay(d)} · ${list.length} case${list.length > 1 ? 's' : ''}`) : el('p', { class: 'muted' }, list.length ? `${list.length} case${list.length > 1 ? 's' : ''}` : ''),
+          const badge = holidayBadge(el, hol[d]);
+          const holCls = hol[d] ? ' is-holiday' : '';
+          if (view === 'week' && !list.length) return el('div', { class: 'diary-day diary-day--empty' + holCls }, [el('h3', null, [longDay(d), badge]), el('p', { class: 'muted' }, 'Nothing fixed.')]);
+          return el('div', { class: 'diary-day' + holCls }, [
+            view === 'week' ? el('h3', null, [`${longDay(d)} · ${list.length} case${list.length > 1 ? 's' : ''}`, badge])
+              : el('div', null, [badge ? el('div', { class: 'notice notice--warn holiday-note' }, `🎉 ${longDay(d)} is a public holiday: ${hol[d].join(' and ')}.${list.length ? ' Check whether the court sits, or move these cases.' : ''}`) : null,
+                el('p', { class: 'muted' }, list.length ? `${list.length} case${list.length > 1 ? 's' : ''}` : '')]),
             list.length ? table(list) : ui.empty(r.canWrite ? 'Nothing fixed for this day. Use + Fix a Date.' : 'Nothing fixed for this day.')
           ]);
         }));
@@ -372,7 +397,7 @@
         ]), { noFooter: true, wide: true, onOpen: (o) => { dialog = o; } });
       }
 
-      function month(entries) {
+      function month(entries, hol = {}) {
         const x = parse(day);
         title.textContent = x.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
         const [from] = range();
@@ -382,20 +407,21 @@
           ...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(n => el('div', { class: 'diary-month__head' }, n)),
           ...cells.map(d => {
             const n = entries.filter(e => e.date === d).length;
-            const cls = 'diary-month__day' + (parse(d).getMonth() !== x.getMonth() ? ' is-other' : '') + (d === today ? ' is-today' : '') + (n ? ' has-cases' : '');
+            const cls = 'diary-month__day' + (parse(d).getMonth() !== x.getMonth() ? ' is-other' : '') + (d === today ? ' is-today' : '') + (n ? ' has-cases' : '') + (hol[d] ? ' is-holiday' : '');
             return el('button', { class: cls, type: 'button', onclick: () => { day = d; view = 'day'; viewBar.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('is-active', i === 0)); load(); } }, [
               el('span', { class: 'diary-month__num' }, String(parse(d).getDate())),
+              hol[d] ? el('span', { class: 'diary-month__holiday', title: 'Public holiday' }, `🎉 ${hol[d].join(', ')}`) : null,
               n ? el('span', { class: 'diary-month__count' }, `${n} case${n > 1 ? 's' : ''}`) : null
             ]);
           })
         ]));
       }
 
-      function print(entries) {
+      function print(entries, hol = {}) {
         const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const [from, to] = range();
         const byDay = [...new Set(entries.map(e => e.date))].sort();
-        const body = byDay.map(d => `<h3>${esc(longDay(d))}</h3><table class="doc-table"><thead><tr><th>Time</th><th>Suit number</th><th>Name of case</th><th>Coming up for</th><th>Notes / outcome</th></tr></thead><tbody>${
+        const body = byDay.map(d => `<h3>${esc(longDay(d))}${hol[d] ? ` <span style="font-weight:400">(public holiday: ${esc(hol[d].join(' and '))})</span>` : ''}</h3><table class="doc-table"><thead><tr><th>Time</th><th>Suit number</th><th>Name of case</th><th>Coming up for</th><th>Notes / outcome</th></tr></thead><tbody>${
           entries.filter(e => e.date === d).map(e => `<tr><td>${esc(e.time)}</td><td>${P.caseNoHtml(e.suitNumber)}</td><td>${esc(e.parties)}</td><td>${esc(e.business)}</td><td>${esc(e.status === 'done' ? e.outcome.text : e.notes)}</td></tr>`).join('')}</tbody></table>`).join('') || '<p>Nothing fixed.</p>';
         P.printPage(`<article class="court-doc report-print">
           <header class="doc-masthead"><img class="doc-emblem" src="/assets/highcourt.png" alt="">

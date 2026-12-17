@@ -77,6 +77,8 @@ before(async () => {
   await mongoose.connect(DB);
   await mongoose.connection.dropDatabase();
   await seedAll(() => {});
+  // Dates here are counted from today: no public holiday, so none falls on one by chance (test/holidays.test.js tests holidays).
+  await require('../src/services/holidays').setSettings({ fixed: [], easter: false, declared: [] }, 'test');
   server = createApp().listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
   await admin.post('/api/auth/login', { username: 'admin', password: 'Admin12345' });
