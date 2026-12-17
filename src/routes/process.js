@@ -765,8 +765,8 @@ router.post('/register/import', upload.single('file'), wrap(async (req, res) => 
 // ── Processes filed later in a case (motions, ...), at the court's registry ──
 // The court's staff record the process, its fees and the invoice the filer
 // takes to pay at revenue, then the receipt. No number of its own: it is
-// recorded against the suit number.
-const PROCESS_TYPES = ['Motion on notice', 'Motion ex parte'];
+// recorded against the suit number. The processes offered are set in
+// Settings, Process Registry (filedProcesses); Others can be typed in.
 const serializeProcess = (p, s) => ({
   id: String(p._id), caseId: String(p.case), unitKey: p.unitKey, processType: p.processType, filedOn: p.filedOn,
   fees: p.fees || [], feeTotal: p.feeTotal || 0, receiptNumber: p.receiptNumber,
@@ -803,7 +803,7 @@ router.get('/cases/:id/processes', wrap(async (req, res) => {
   const c = await load(req.params.id, req.user);
   const s = await processSvc.getSettings();
   const list = await CaseProcess.find({ case: c._id }).sort({ filedOn: 1, createdAt: 1 });
-  res.json({ processes: list.map(p => serializeProcess(p, s)), processTypes: PROCESS_TYPES,
+  res.json({ processes: list.map(p => serializeProcess(p, s)), processTypes: s.filedProcesses,
     canFile: !!c.assignedUnit && fileHere(c) && inCourt(req.user, c.assignedUnit) && (can(req.user, 'edit') || can(req.user, 'create')),
     fileHere: fileHere(c) });
 }));
