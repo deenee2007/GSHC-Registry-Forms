@@ -650,9 +650,77 @@
         );
       }
 
+      // ── PUBLIC HOLIDAYS: marked in the Court Diary, with a warning when a date is fixed on one ──
+      async function renderHolidays() {
+        const s = await api.get('/holidays/settings');
+        ui.clear(panel);
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const pad = (n) => String(n).padStart(2, '0');
+        // Every year: day and month, and the name.
+        const fixed = el('div', { class: 'settings-list' });
+        const fixedRow = (x) => {
+          const [mm, dd] = (x.md || '01-01').split('-').map(Number);
+          const month = el('select', { 'aria-label': 'Month', 'data-k': 'month' }, MONTHS.map((m, i) => el('option', { value: pad(i + 1) }, m)));
+          month.value = pad(mm || 1);
+          const dayN = el('input', { type: 'number', min: '1', max: '31', value: String(dd || 1), 'aria-label': 'Day', 'data-k': 'day', class: 'input--narrow' });
+          return el('div', { class: 'settings-row' }, [dayN, month,
+            el('input', { type: 'text', value: x.name || '', placeholder: 'Name, e.g. Christmas Day', 'data-k': 'name', class: 'input--wide' }),
+            el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Remove', onclick: (e) => e.target.closest('.settings-row').remove() }, '✕')]);
+        };
+        s.fixed.forEach(x => fixed.appendChild(fixedRow(x)));
+        const easter = el('input', { type: 'checkbox' }); easter.checked = s.easter;
+        // On a given date, as declared.
+        const declared = el('div', { class: 'settings-list' });
+        const declaredRow = (x) => el('div', { class: 'settings-row' }, [
+          el('input', { type: 'date', value: x.date || '', 'aria-label': 'Date', 'data-k': 'date' }),
+          el('input', { type: 'text', value: x.name || '', placeholder: 'Name, e.g. Eid-el-Fitr', 'data-k': 'name', class: 'input--wide' }),
+          el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Remove', onclick: (e) => e.target.closest('.settings-row').remove() }, '✕')]);
+        const thisYear = new Date().getFullYear();
+        s.declared.filter(x => Number(x.date.slice(0, 4)) >= thisYear - 1).forEach(x => declared.appendChild(declaredRow(x)));
+        const older = s.declared.filter(x => Number(x.date.slice(0, 4)) < thisYear - 1);
+        // The year's holidays, as the diary will show them.
+        const year = el('select', { 'aria-label': 'Year' }, [thisYear - 1, thisYear, thisYear + 1, thisYear + 2].map(y => el('option', { value: String(y) }, String(y))));
+        year.value = String(thisYear);
+        const yearBox = el('div');
+        const showYear = async () => {
+          try {
+            const r = await api.get(`/holidays?from=${year.value}-01-01&to=${year.value}-12-31`);
+            yearBox.replaceChildren(r.holidays.length ? ui.table([
+              { label: 'Date', value: h => new Date(h.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) },
+              { label: 'Holiday', value: h => h.name }], r.holidays) : ui.empty('No holiday in this year.'));
+          } catch (e) { yearBox.replaceChildren(ui.empty(e.message)); }
+        };
+        year.addEventListener('change', showYear);
+        panel.append(
+          el('p', { class: 'muted' }, 'Public holidays are marked in every court\'s diary (day, week and month, the cause list and the printed diary), and fixing a case on one gives a warning, which the registry can pass. Check the list each year, and add the holidays declared by the government as they are announced.'),
+          el('h3', null, 'Every year, on the same day'), fixed,
+          el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => fixed.appendChild(fixedRow({ md: '01-01', name: '' })) }, '+ Add a yearly holiday'),
+          el('h3', null, 'Easter'),
+          el('label', { class: 'check check--plain' }, [easter, ' Good Friday and Easter Monday, worked out for each year']),
+          el('h3', null, 'Declared holidays, on a given date'),
+          el('p', { class: 'muted' }, 'Eid-el-Fitr, Eid-el-Kabir and Eid-el-Maulud, which follow the moon; a Monday given for a holiday that falls on a weekend; any other day declared a holiday. Enter each when it is announced.'),
+          declared,
+          el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => { const r = declaredRow({}); declared.appendChild(r); r.querySelector('input').focus(); } }, '+ Add a declared holiday'),
+          el('div', { class: 'card__actions' }, [el('button', { class: 'btn btn--primary', onclick: async () => {
+            try {
+              const val = (row, k) => row.querySelector(`[data-k="${k}"]`).value.trim();
+              await api.put('/holidays/settings', {
+                fixed: [...fixed.children].map(r => ({ md: `${val(r, 'month')}-${pad(Number(val(r, 'day')) || 0)}`, name: val(r, 'name') })).filter(x => x.name),
+                easter: easter.checked,
+                declared: [...older, ...[...declared.children].map(r => ({ date: val(r, 'date'), name: val(r, 'name') })).filter(x => x.date || x.name)]
+              });
+              ui.toast('Public holidays saved.', 'success');
+              renderHolidays();
+            } catch (e) { ui.toast(e.message, 'error', 7000); }
+          } }, 'Save')]),
+          el('h3', null, 'The year\'s holidays'), el('div', { class: 'toolbar' }, [ui.field('Year', year)]), yearBox
+        );
+        showYear();
+      }
+
       const tabDefs = [
         ['Users', renderUsers], ['Units', renderUnits], ['Form Access', renderFormAccess],
-        ['Signing Rules', renderSigning], ['Process Registry', renderProcess], ['Personnel', renderPersonnel], ['Cash Flow', renderCashflow], ['Audit Log', renderAudit]
+        ['Signing Rules', renderSigning], ['Process Registry', renderProcess], ['Personnel', renderPersonnel], ['Public Holidays', renderHolidays], ['Cash Flow', renderCashflow], ['Audit Log', renderAudit]
       ];
       tabDefs.forEach(([name, fn], i) => {
         const btn = el('button', { class: 'tab' + (i === 0 ? ' is-active' : ''), role: 'tab', onclick: () => {

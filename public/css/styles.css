@@ -808,6 +808,7 @@ button.dash-card:hover { border-color: var(--green-500); }
 .settings-rows { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 .8rem; }
 .settings-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .settings-row input { flex: 1 1 160px; min-width: 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.settings-row select { flex: 0 0 auto; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--white); }
 .settings-row input.narrow { flex: 0 0 90px; }
 
 /* The assignment slip: A6 landscape, fixed to the file. */
@@ -1221,3 +1222,12 @@ button.dash-card:hover { border-color: var(--green-500); }
 /* Drawing a weekly cause list: each day in its own box */
 .cl-week { display: flex; flex-direction: column; gap: .7rem; margin-bottom: .8rem; }
 .cl-day h3 { margin: 0 0 .3rem; font-size: .95rem; color: var(--green-900); }
+
+/* Public holidays in the Court Diary: drawn to the registry's attention */
+.holiday-badge { display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 999px; background: #fff1d6; color: #7a4b00; border: 1px solid #f0c674; font-size: .78rem; font-weight: 600; vertical-align: middle; }
+.holiday-note { margin: .4rem 0; }
+.diary-day.is-holiday { border-left: 4px solid #e0a52d; padding-left: .6rem; }
+.cl-day.is-holiday h3 { color: #7a4b00; }
+.diary-month__day.is-holiday { background: #fff7e6; border-color: #f0c674; }
+.diary-month__holiday { display: block; font-size: .68rem; line-height: 1.2; color: #7a4b00; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.settings-row .input--narrow { width: 4.5rem; flex: 0 0 auto; }

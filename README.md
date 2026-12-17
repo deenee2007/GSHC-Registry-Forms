@@ -498,6 +498,19 @@ day and that day's cases under it (a day with no case is left out). Each
 day of the list counts as a court date for Upcoming Court Dates and the
 reminders.
 
+**Public holidays.** Public holidays are marked throughout the diary: a
+badge on the day in the Day and Week views, a shaded cell in the Month view,
+a note on each holiday in Draw Cause List (daily and weekly), and the
+holiday's name in the printed diary. Fixing, changing or adjourning a case
+to a holiday shows a note under the date and then a warning, which staff can
+pass. The administrator keeps the list in Settings → Public Holidays: the
+holidays on the same day every year (New Year's Day, Workers' Day, Democracy
+Day, Independence Day, Christmas Day and Boxing Day to start with), Good
+Friday and Easter Monday worked out for each year, and the holidays declared
+on a given date (Eid el Fitr, Eid el Kabir and Eid el Maulud, which follow
+the moon, or a day given in place of a holiday on a weekend), entered as
+they are announced.
+
 **Today in Court.** Home shows each court's cases for the day from the
 diary, with **Record Outcome** (only on or after the day of a sitting), and
 the number fixed for tomorrow; always for judges, and for court staff on a

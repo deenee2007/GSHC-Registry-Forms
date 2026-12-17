@@ -13,6 +13,7 @@ const caseEmail = require('../services/caseEmail');
 const audit = require('../services/audit');
 const { HttpError, requireLogin, canAccessUnit, can } = require('../middleware/auth');
 
+const holidays = require('../services/holidays');
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 router.use(requireLogin);
@@ -51,6 +52,11 @@ async function business(body) {
 
 // A day already full in this court (the limit set in Settings), unless told to go ahead.
 async function checkLimit(unitKey, date, force, except) {
+  // A public holiday: the registry is warned, and may fix it anyway.
+  if (!force) {
+    const holiday = await holidays.on(date);
+    if (holiday) throw Object.assign(new HttpError(409, `That day is a public holiday (${holiday}). Choose another day, or fix it anyway.`), { extra: { holiday } });
+  }
   const { dailyLimit } = await processSvc.getSettings();
   if (!dailyLimit || force) return;
   const n = await DiaryEntry.countDocuments({ unitKey, date, status: 'fixed', ...(except ? { _id: { $ne: except } } : {}) });
@@ -136,7 +142,9 @@ router.get('/', wrap(async (req, res) => {
   }
   const list = await DiaryEntry.find(q).sort({ date: 1, time: 1, createdAt: 1 }).limit(2000);
   const s = await processSvc.getSettings();
-  res.json({ entries: list.map(e => serialize(e, req.user)), canWrite: canWrite(req.user, unit.key), businessTypes: s.businessTypes, dailyLimit: s.dailyLimit });
+  // The public holidays of the days shown, to draw the registry's attention.
+  const days = q.date ? await holidays.between(q.date.$gte, q.date.$lte) : [];
+  res.json({ entries: list.map(e => serialize(e, req.user)), canWrite: canWrite(req.user, unit.key), businessTypes: s.businessTypes, dailyLimit: s.dailyLimit, holidays: days });
 }));
 
 router.post('/', wrap(async (req, res) => {
