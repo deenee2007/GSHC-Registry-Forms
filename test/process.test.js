@@ -730,6 +730,18 @@ test('processes filed later at the court registry: fees, invoice, receipt (check
   await u.cj.post(`/api/process/cases/${c.id}/assign`, { unitKey: 'hc3', pin: '1357' });
   await receiveAtHc3(c.id);
   assert.equal((await u.clerk.post(`/api/process/cases/${c.id}/processes`, { processType: 'Motion on notice' })).status, 403, 'the court files it, not the Process Registry');
+  const offered = await u.court3.get(`/api/process/cases/${c.id}/processes`);
+  for (const t of ['Memorandum of appearance', 'Statement of defence', 'Motion on notice', 'Motion ex parte', 'Counter affidavit', 'Written address', 'Notice of preliminary objection'])
+    assert.ok(offered.body.processTypes.includes(t), `${t} is offered at the court registry`);
+  const sd = await u.court3.post(`/api/process/cases/${c.id}/processes`, { processType: 'Statement of defence', filedOn: '2026-10-20' });
+  assert.equal(sd.status, 201);
+  assert.equal((await u.court3.del(`/api/process/processes/${sd.body.process.id}`)).status, 200);
+  // The administrator keeps the list; Others is never stored in it, and it cannot be emptied.
+  const kept = await admin.put('/api/process/settings', { filedProcesses: [...offered.body.processTypes, 'Notice of withdrawal of counsel', 'Others', ' '] });
+  assert.equal(kept.status, 200);
+  assert.ok(kept.body.filedProcesses.includes('Notice of withdrawal of counsel') && !kept.body.filedProcesses.includes('Others'));
+  assert.ok((await u.court3.get(`/api/process/cases/${c.id}/processes`)).body.processTypes.includes('Notice of withdrawal of counsel'));
+  assert.equal((await admin.put('/api/process/settings', { filedProcesses: [] })).status, 400);
   const r = await u.court3.post(`/api/process/cases/${c.id}/processes`, { processType: 'Motion on notice', filedOn: '2026-10-21', fees: [{ item: 'Motion', qty: 1 }, { item: 'Affidavit', amount: 500, qty: 2 }] });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const p = r.body.process;

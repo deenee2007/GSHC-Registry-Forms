@@ -42,7 +42,21 @@ const DEFAULTS = {
   partyEmails: true, // email the parties and counsel at each stage (where addresses were given)
   // The business of a sitting, for the court diary (Others is always offered too).
   businessTypes: ['Mention', 'Hearing', 'Continuation of hearing', 'Ruling', 'Judgment', 'Report of service'],
-  dailyLimit: 0      // most cases in a court's diary on one day; 0: no limit
+  dailyLimit: 0,     // most cases in a court's diary on one day; 0: no limit
+  // Processes filed later in a case, at the court's own registry (Others,
+  // typed in, is always offered too). The originating process (writ of
+  // summons with the statement of claim, originating summons, petition,
+  // charge) is filed at the Process Registry instead.
+  filedProcesses: [
+    'Memorandum of appearance', 'Statement of defence', 'Statement of defence and counterclaim',
+    'Reply to statement of defence', 'Defence to counterclaim', 'Amended pleading',
+    'Witness statement on oath', 'List of witnesses', 'List of documents',
+    'Motion on notice', 'Motion ex parte', 'Counter affidavit', 'Further affidavit',
+    'Notice of preliminary objection', 'Written address', 'Reply on points of law',
+    'Additional proof of evidence', 'Subpoena ad testificandum', 'Subpoena duces tecum',
+    'Notice to produce', 'Hearing notice', 'Notice of change of counsel',
+    'Notice of discontinuance', 'Terms of settlement'
+  ]
 };
 const REMARKS = ['Judgment entered', 'Struck out', 'Withdrawn', 'Dismissed', 'Transferred'];
 // Why the Hon. Chief Judge moves a case to another court.
@@ -134,6 +148,11 @@ async function setSettings(input) {
     if (!Array.isArray(input.businessTypes)) throw bad('Invalid list of business.');
     next.businessTypes = [...new Set(input.businessTypes.map(b => String(b || '').trim().slice(0, 60)).filter(b => b && b.toLowerCase() !== 'others'))];
     if (!next.businessTypes.length) throw bad('Keep at least one kind of business for the diary.');
+  }
+  if (input.filedProcesses !== undefined) {
+    if (!Array.isArray(input.filedProcesses)) throw bad('Invalid list of processes.');
+    next.filedProcesses = [...new Set(input.filedProcesses.map(b => String(b || '').trim().slice(0, 120)).filter(b => b && b.toLowerCase() !== 'others'))].slice(0, 100);
+    if (!next.filedProcesses.length) throw bad('Keep at least one process the court registries can file.');
   }
   if (input.dailyLimit !== undefined) {
     const n = parseInt(input.dailyLimit, 10) || 0;

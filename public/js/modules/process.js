@@ -394,7 +394,7 @@
     async function processForm(existing, types) {
       const v = existing || { fees: [], filedOn: new Date().toISOString().slice(0, 10) };
       const type = el('select', null, [...types, 'Others'].map(t => el('option', { value: t }, t === 'Others' ? 'Others (type it)' : t)));
-      const other = el('input', { type: 'text', placeholder: 'e.g. Notice of preliminary objection' });
+      const other = el('input', { type: 'text', placeholder: 'Type the process, e.g. Notice of withdrawal of counsel' });
       if (existing) { if (types.includes(existing.processType)) type.value = existing.processType; else { type.value = 'Others'; other.value = existing.processType; } }
       const otherRow = ui.field('The process', other);
       const sync = () => { otherRow.hidden = type.value !== 'Others'; };

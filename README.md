@@ -426,8 +426,18 @@ unticks the box (only addresses known to be that party's are ticked; a
 counsel who still acts for another party keeps receiving them).
 
 **Processes filed later and the fees list.** In a case's View, the court's
-registry records a process filed later (motion on notice, motion ex parte,
-or other), recorded against the suit number with no number of its own: its
+registry records a process filed later, recorded against the suit number
+with no number of its own. Every process after the originating process
+(writ of summons and statement of claim, originating summons, petition,
+charge, which go to the Process Registry) is filed at the court's registry:
+memorandum of appearance, statement of defence (with or without a
+counterclaim), reply, defence to counterclaim, amended pleading, witness
+statement on oath, lists of witnesses and documents, motion on notice,
+motion ex parte, counter affidavit, further affidavit, notice of
+preliminary objection, written address, reply on points of law, additional
+proof of evidence, subpoenas, notice to produce, hearing notice, notice of
+change of counsel, notice of discontinuance and terms of settlement to
+start with, kept in Settings → Process Registry, with Others typed in. Its
 fees from the fee list, an invoice (the same INV numbering) for the filer to
 pay at revenue, the receipt number and file, and its documents. One receipt
 pays for one filing: a receipt number already on another filing is refused

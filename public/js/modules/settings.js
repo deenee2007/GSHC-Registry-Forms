@@ -504,6 +504,8 @@
         }));
         const bizRow = (b) => removable([el('input', { type: 'text', value: b, placeholder: 'e.g. Adoption of written addresses', 'data-f': 'name' })]);
         const business = rowsOf(s.businessTypes || [], bizRow);
+        const procRow = (b) => removable([el('input', { type: 'text', value: b, placeholder: 'e.g. Notice of withdrawal of counsel', 'data-f': 'name' })]);
+        const procs = rowsOf(s.filedProcesses || [], procRow);
         const dailyLimit = el('input', { type: 'number', min: '0', max: '500', value: String(s.dailyLimit || 0), class: 'narrow', 'aria-label': 'Daily limit' });
         const partyEmails = el('input', { type: 'checkbox' }); partyEmails.checked = s.partyEmails !== false;
         const receiptRequired = el('input', { type: 'checkbox' }); receiptRequired.checked = s.receiptRequired !== false;
@@ -526,6 +528,8 @@
           el('label', { class: 'check check--plain' }, [receiptRequired, ' The receipt file must be uploaded before a case is registered (untick to make the upload optional; the receipt number is still needed)']),
           el('h3', null, 'Email updates to parties and counsel'),
           el('label', { class: 'check check--plain' }, [partyEmails, ' Email the parties and counsel (where addresses are given at filing) when the invoice is issued, the case is registered, assigned and the file received']),
+          el('h3', null, 'Processes filed at the court registries'), el('p', { class: 'muted' }, 'Offered in 📎 File a Process, for processes filed in a case after it is assigned to a court. The originating process (writ of summons and statement of claim, originating summons, petition, charge) is filed here at the Process Registry. Others (typed in) is always there too.'),
+          procs, el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => procs.appendChild(procRow('')) }, '+ Add process'),
           el('h3', null, 'Court diary: what a case can come up for'), el('p', { class: 'muted' }, 'Offered when fixing a date; Others (typed in) is always there too.'),
           business, el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => business.appendChild(bizRow('')) }, '+ Add business'),
           el('div', { class: 'settings-row' }, [el('span', null, 'Cases a day in each court'), dailyLimit, el('span', { class: 'muted' }, 'Staff are warned when a day is full. 0: no limit.')]),
@@ -538,7 +542,7 @@
                 fees: read(fees, ['item', 'amount']).filter(f => f.item.trim()).map(f => ({ item: f.item, amount: Number(f.amount) })),
                 efccCourts: [...efcc.querySelectorAll('input:checked')].map(b => b.value),
                 receiptRequired: receiptRequired.checked, partyEmails: partyEmails.checked,
-                businessTypes: read(business, ['name']).map(b => b.name.trim()).filter(Boolean), dailyLimit: Number(dailyLimit.value) || 0, paymentNote: paymentNote.value
+                businessTypes: read(business, ['name']).map(b => b.name.trim()).filter(Boolean), filedProcesses: read(procs, ['name']).map(b => b.name.trim()).filter(Boolean), dailyLimit: Number(dailyLimit.value) || 0, paymentNote: paymentNote.value
               });
               ui.toast('Process Registry settings saved.', 'success');
               renderProcess();
