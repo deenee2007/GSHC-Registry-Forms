@@ -86,6 +86,12 @@ const COURT_DATES = {
 };
 
 function courtDates(formType, data) {
+  // A weekly cause list: each day of the week that has cases.
+  if (formType === 'cause-list' && data && data.listFor === 'week' && Array.isArray(data.entries)) {
+    const days = {};
+    data.entries.forEach(e => { if (/^\d{4}-\d{2}-\d{2}$/.test(String(e.day || ''))) days[e.day] = (days[e.day] || 0) + 1; });
+    if (Object.keys(days).length) return Object.keys(days).sort().map(d => ({ date: d, time: String(data.sittingTime || '').slice(0, 20), what: `Court sitting: cause list of ${days[d]} case(s)` }));
+  }
   const c = COURT_DATES[formType];
   if (!c || !data || !/^\d{4}-\d{2}-\d{2}$/.test(String(data[c.date] || ''))) return [];
   return [{ date: data[c.date], time: c.time ? String(data[c.time] || '').slice(0, 20) : '', what: c.what(data).slice(0, 120) }];

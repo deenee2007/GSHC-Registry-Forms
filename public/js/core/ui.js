@@ -101,7 +101,7 @@
 
         function addRow(vals) {
           const cells = cols.map(c => {
-            const inp = el('input', { type: 'text', placeholder: c.label, class: 'ft-inp' });
+            const inp = el('input', { type: c.type === 'date' ? 'date' : 'text', placeholder: c.label, class: 'ft-inp', 'aria-label': c.label });
             if (vals && vals[c.name] !== undefined) inp.value = vals[c.name];
             else if (vals && c.legacy && vals[c.legacy] !== undefined) inp.value = vals[c.legacy]; // saved before the column was renamed
             return el('td', null, [inp]);

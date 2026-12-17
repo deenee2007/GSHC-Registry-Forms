@@ -506,9 +506,9 @@
     try { entries = Array.isArray(d.entries) ? d.entries : JSON.parse(d.entries || '[]'); } catch(e) { entries = []; }
     if (!entries.length) entries = [{ sn:'', suitNumber:'', parties:'', nature:'', stage:'', counselFirst:'', counselSecond:'', remarks:'' }];
 
-    const rows = entries.map((e, i) => `
+    const rowsOf = (list, own) => list.map((e, i) => `
       <tr>
-        <td style="text-align:center">${esc(e.sn || String(i+1))}</td>
+        <td style="text-align:center">${esc(own ? String(i+1) : (e.sn || String(i+1)))}</td>
         <td>${esc(e.suitNumber || '')}</td>
         <td>${(() => { const p = e.parties || ''; const m = p.match(/^(.*?)\s+VS\s+(.*?)$/i); return m ? `${esc(m[1].trim())}<br><span style="display:block;text-align:center;font-weight:700">VS</span>${esc(m[2].trim())}` : esc(p); })()}</td>
         <td>${esc(e.nature || '')}</td>
@@ -517,13 +517,7 @@
         <td>${esc(e.counselSecond || '')}</td>
         <td>${esc(e.remarks || '')}</td>
       </tr>`).join('');
-
-    return shell(u,
-      formRef(venue(d, `IN THE ${esc((d.division || 'GOMBE JUDICIAL DIVISION').toUpperCase())}<br>HOLDEN AT GOMBE`)) +
-      `<div class="doc-cl-date">DATE: ${esc(dateStr)} &nbsp;&nbsp; TIME: ${esc(d.sittingTime || '')} O'CLOCK</div>` +
-      judgeBlock +
-      title('CAUSE LIST') +
-      `<table class="doc-table doc-cl-table">
+    const table = (rows) => `<table class="doc-table doc-cl-table">
         <thead>
           <tr>
             <th style="width:4%">S/N</th>
@@ -537,7 +531,31 @@
           </tr>
         </thead>
         <tbody>${rows}</tbody>
-      </table>` +
+      </table>`;
+    const longDay = (iso) => { const x = splitDate(iso); const wd = /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) : '';
+      return x.day && x.year4 ? `${wd ? wd + ', ' : ''}${parseInt(x.day, 10)} ${months[parseInt(x.monthNum, 10) - 1] || x.month} ${x.year4}` : (iso || ''); };
+
+    // A week: a heading for each day (in order), its cases under it, numbered from 1.
+    const weekly = d.listFor === 'week';
+    let body;
+    if (weekly) {
+      // Rows left blank are not printed; the week runs Monday to Friday from the date of sitting.
+      entries = entries.filter(e => ['suitNumber', 'parties', 'nature', 'stage', 'counselFirst', 'counsel', 'counselSecond', 'remarks'].some(k => String(e[k] || '').trim()));
+      const days = [...new Set(entries.map(e => e.day || ''))].sort((a, b) => (a || '9').localeCompare(b || '9'));
+      const plus = (iso, n) => { const x = new Date(iso + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+      const start = /^\d{4}-\d{2}-\d{2}$/.test(d.sittingDate || '') ? d.sittingDate : days.find(Boolean);
+      const range = start ? `${longDay(start)} TO ${longDay(plus(start, 4))}` : dateStr;
+      body = `<div class="doc-cl-date">WEEK OF: ${esc(range.toUpperCase())} &nbsp;&nbsp; TIME: ${esc(d.sittingTime || '')} O'CLOCK</div>` +
+        judgeBlock + title('CAUSE LIST FOR THE WEEK') +
+        days.map(day => `<div class="doc-cl-day">${esc(day ? longDay(day).toUpperCase() : 'DAY NOT GIVEN')}</div>` + table(rowsOf(entries.filter(e => (e.day || '') === day), true))).join('');
+    } else {
+      body = `<div class="doc-cl-date">DATE: ${esc(dateStr)} &nbsp;&nbsp; TIME: ${esc(d.sittingTime || '')} O'CLOCK</div>` +
+        judgeBlock + title('CAUSE LIST') + table(rowsOf(entries, false));
+    }
+
+    return shell(u,
+      formRef(venue(d, `IN THE ${esc((d.division || 'GOMBE JUDICIAL DIVISION').toUpperCase())}<br>HOLDEN AT GOMBE`)) +
+      body +
       `<div class="doc-cl-cert">Prepared by: ${esc(d.preparedBy || '')} &nbsp;&nbsp;&nbsp; Registrar</div>` +
       sign('Registrar'),
       r);

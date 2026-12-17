@@ -4,7 +4,8 @@
  * or one typed in); Edit or move a date; Record Outcome after the sitting
  * (an adjournment makes the next entry; a disposal goes to the Case
  * Register); and Draw Cause List, which fills the court's Cause List form
- * with the day's cases, with any others added.
+ * with the day's cases, with any others added (from the Week view, Draw
+ * Weekly Cause List: one list for Monday to Friday, a heading for each day).
  *
  * window.App.diaryUi.fix(ctx, unit, opts) lets the Case Register fix a
  * date for a case (after File received, or from View).
@@ -159,41 +160,54 @@
     });
   }
 
-  // The day's cases, in order, with others added, into the Cause List form.
-  async function drawCauseList(ctx, unit, day, entries) {
+  // The cases of a day (or of each day of a week, Monday to Friday), in
+  // order, with others added, into the Cause List form. A week makes one
+  // document with a heading for each day; a day with no case is left out.
+  async function drawCauseList(ctx, unit, days, entries) {
     const { ui, api, workflow: wf, user } = ctx;
     const el = ui.el;
+    const weekly = days.length > 1;
     const cases = await registerCases(api, unit.key);
-    const rows = entries.map(e => ({ include: true, suitNumber: e.suitNumber, parties: e.parties, nature: e.nature, stage: e.business, counsel: e.counsel, counselSecond: e.counselSecond || '', time: e.time }));
-    const list = el('div', { class: 'pick-list cl-list' });
+    const toRow = (e) => ({ include: true, day: e.date, suitNumber: e.suitNumber, parties: e.parties, nature: e.nature, stage: e.business, counsel: e.counsel, counselSecond: e.counselSecond || '', time: e.time });
+    // Each day's rows, in the diary's order.
+    const byDay = Object.fromEntries(days.map(d => [d, entries.filter(e => e.date === d).map(toRow)]));
+    const list = el('div', { class: 'cl-week' });
+    const dayName = (d) => parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     function render() {
-      list.replaceChildren(...rows.map((r, i) => {
-        const box = el('input', { type: 'checkbox' }); box.checked = r.include;
-        box.addEventListener('change', () => { r.include = box.checked; });
-        const move = (d) => () => { const j = i + d; if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; render(); };
-        return el('div', { class: 'pick-row cl-row' }, [box, el('span', { class: 'cl-n' }, String(i + 1)),
-          el('span', { class: 'cl-text' }, [el('strong', null, r.suitNumber), ` ${r.parties || ''} · ${r.stage}${r.added ? ' (added)' : ''}`]),
-          el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move up', onclick: move(-1) }, '↑'),
-          el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move down', onclick: move(1) }, '↓')]);
+      list.replaceChildren(...days.map(d => {
+        const rows = byDay[d];
+        const box = el('div', { class: 'pick-list cl-list' }, rows.map((r, i) => {
+          const tick = el('input', { type: 'checkbox', 'aria-label': `Include ${r.suitNumber}` }); tick.checked = r.include;
+          tick.addEventListener('change', () => { r.include = tick.checked; });
+          const move = (k) => () => { const j = i + k; if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; render(); };
+          return el('div', { class: 'pick-row cl-row' }, [tick, el('span', { class: 'cl-n' }, String(i + 1)),
+            el('span', { class: 'cl-text' }, [el('strong', null, r.suitNumber), ` ${r.parties || ''} · ${r.stage}${r.added ? ' (added)' : ''}`]),
+            el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move up', onclick: move(-1) }, '↑'),
+            el('button', { class: 'btn btn--small btn--ghost', type: 'button', title: 'Move down', onclick: move(1) }, '↓')]);
+        }));
+        if (!rows.length) box.appendChild(el('p', { class: 'muted' }, weekly ? 'No case in the diary for this day: left out of the list.' : 'No case in the diary for this day. Add the cases below.'));
+        return weekly ? el('div', { class: 'cl-day' }, [el('h3', null, `${dayName(d)} · ${rows.length} case${rows.length === 1 ? '' : 's'}`), box]) : box;
       }));
-      if (!rows.length) list.appendChild(el('p', { class: 'muted' }, 'No case in the diary for this day. Add the cases below.'));
     }
     render();
-    // Add a case not in the diary that day.
-    const scheduled = new Set(entries.map(e => e.suitNumber));
-    const picker = casePicker(ui, cases.filter(c => !scheduled.has(c.suitNumber)));
+    // Add a case not in the diary (that day, or the day chosen in a week).
+    const scheduled = new Set(entries.map(e => `${e.date}|${e.suitNumber}`));
+    const picker = casePicker(ui, cases);
+    const daySel = el('select', { 'aria-label': 'Day' }, days.map(d => el('option', { value: d }, dayName(d))));
     const stage = el('input', { type: 'text', placeholder: 'Coming up for, e.g. Mention' });
     const alsoDiary = el('input', { type: 'checkbox' }); alsoDiary.checked = true;
     const addBtn = el('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: async () => {
       const c = picker.value();
+      const day = weekly ? daySel.value : days[0];
       if (!c) { ui.toast('Choose the case to add.', 'error'); return; }
+      if (scheduled.has(`${day}|${c.suitNumber}`)) { ui.toast(`${c.suitNumber} is already on the list for that day.`, 'error'); return; }
       const business = stage.value.trim() || 'Mention';
       if (alsoDiary.checked) {
         try { await sendWithLimit((force) => api.post('/diary', { unitKey: unit.key, caseId: c.id, date: day, business: 'Others', other: business, force })); }
         catch (e) { ui.toast(e.message, 'error'); return; }
       }
-      rows.push({ include: true, added: true, suitNumber: c.suitNumber, parties: partiesOf(c), nature: c.nature || '', stage: business, counsel: c.counsel || '', counselSecond: c.counselSecond || '' });
-      scheduled.add(c.suitNumber);
+      byDay[day].push({ include: true, added: true, day, suitNumber: c.suitNumber, parties: partiesOf(c), nature: c.nature || '', stage: business, counsel: c.counsel || '', counselSecond: c.counselSecond || '' });
+      scheduled.add(`${day}|${c.suitNumber}`);
       stage.value = '';
       render();
     } }, '+ Add to the list');
@@ -203,23 +217,27 @@
       const j = (await api.get(`/catalogue/signers?role=judge&unitKey=${encodeURIComponent(unit.key)}`)).signers.filter(s => s.unitKeys.includes(unit.key));
       if (j.length === 1) judgeName = [j[0].title, j[0].fullName].filter(Boolean).join(' ');
     } catch (e) { /* the registry types it */ }
-    const go = await ui.modal(`Draw Cause List · ${longDay(day)}`, el('div', null, [
-      el('p', { class: 'muted' }, 'The cases in the diary for this day, in order. Untick any to leave out, move them up or down, and add others. The Cause List form then opens filled in, to check, save and send for signing as usual.'),
+    const heading = weekly ? `Draw Weekly Cause List · ${longDay(days[0])} to ${longDay(days[days.length - 1])}` : `Draw Cause List · ${longDay(days[0])}`;
+    const go = await ui.modal(heading, el('div', null, [
+      el('p', { class: 'muted' }, weekly
+        ? 'The cases in the diary for each day of the week, Monday to Friday, in order. Untick any to leave out, move them up or down, and add others. One Cause List then opens filled in, with a heading for each day, to check, save and send for signing as usual. A day with no case is left out.'
+        : 'The cases in the diary for this day, in order. Untick any to leave out, move them up or down, and add others. The Cause List form then opens filled in, to check, save and send for signing as usual.'),
       list,
-      el('h3', null, 'Add a case not in the diary for this day'),
-      picker.node, ui.field('Coming up for', stage),
-      el('label', { class: 'check check--plain' }, [alsoDiary, ' Also put it in the diary for this day']),
+      el('h3', null, weekly ? 'Add a case not in the diary' : 'Add a case not in the diary for this day'),
+      picker.node, weekly ? ui.field('For the day', daySel) : null, ui.field('Coming up for', stage),
+      el('label', { class: 'check check--plain' }, [alsoDiary, weekly ? ' Also put it in the diary for that day' : ' Also put it in the diary for this day']),
       el('div', { class: 'card__actions' }, [addBtn])
-    ]), { confirmText: 'Open Cause List', wide: true, onConfirm: () => {
-      const chosen = rows.filter(r => r.include);
+    ]), { confirmText: weekly ? 'Open the Weekly Cause List' : 'Open Cause List', wide: true, onConfirm: () => {
+      const chosen = days.flatMap(d => byDay[d].filter(r => r.include));
       if (!chosen.length) throw new Error('Choose at least one case.');
       return chosen;
     } });
     if (!go) return;
-    const firstTime = entries.map(e => e.time).filter(Boolean).sort()[0] || '9:00';
+    const times = entries.filter(e => go.some(r => r.day === e.date)).map(e => e.time).filter(Boolean).sort();
+    const firstTime = times[0] || '9:00';
     wf.openForm({ unitKey: unit.key, formType: 'cause-list', values: {
-      judgeType: 'single', judgeName, sittingDate: day, sittingTime: firstTime.replace(/^0/, ''),
-      entries: go.map((r, i) => ({ sn: String(i + 1), suitNumber: r.suitNumber, parties: r.parties, nature: r.nature, stage: r.stage, counselFirst: r.counsel, counselSecond: r.counselSecond || '', remarks: '' })),
+      judgeType: 'single', judgeName, listFor: weekly ? 'week' : 'day', sittingDate: days[0], sittingTime: firstTime.replace(/^0/, ''),
+      entries: go.map((r, i) => ({ sn: String(i + 1), day: weekly ? r.day : '', suitNumber: r.suitNumber, parties: r.parties, nature: r.nature, stage: r.stage, counselFirst: r.counsel, counselSecond: r.counselSecond || '', remarks: '' })),
       preparedBy: user.fullName
     } });
   }
@@ -294,7 +312,9 @@
         meta = r;
         actions.replaceChildren(...[
           r.canWrite ? el('button', { class: 'btn btn--primary', onclick: async () => { const e = await fix(ctx, unit, { date: view === 'day' ? day : undefined }); if (e) { day = e.date; load(); } } }, '+ Fix a Date') : null,
-          view === 'day' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => drawCauseList(ctx, unit, day, r.entries.filter(e => e.status === 'fixed')) }, '📋 Draw Cause List') : null,
+          view === 'day' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => drawCauseList(ctx, unit, [day], r.entries.filter(e => e.status === 'fixed')) }, '📋 Draw Cause List') : null,
+          // The week, Monday to Friday, as one cause list with a heading for each day.
+          view === 'week' && r.canWrite ? el('button', { class: 'btn btn--ghost', onclick: () => { const m = monday(day); drawCauseList(ctx, unit, [0, 1, 2, 3, 4].map(i => addDays(m, i)), r.entries.filter(e => e.status === 'fixed')); } }, '📋 Draw Weekly Cause List') : null,
           view !== 'month' ? el('button', { class: 'btn btn--ghost', onclick: () => print(r.entries) }, '🖨 Print') : null
         ].filter(Boolean));
         if (view === 'month') return month(r.entries);
