@@ -435,9 +435,11 @@ counterclaim), reply, defence to counterclaim, amended pleading, witness
 statement on oath, lists of witnesses and documents, motion on notice,
 motion ex parte, counter affidavit, further affidavit, notice of
 preliminary objection, written address, reply on points of law, additional
-proof of evidence, subpoenas, notice to produce, hearing notice, notice of
+proof of evidence, notice to produce, notice of
 change of counsel, notice of discontinuance and terms of settlement to
-start with, kept in Settings → Process Registry, with Others typed in. Its
+start with, kept in Settings → Process Registry, with Others typed in.
+Subpoenas and hearing notices are not on it: the court issues them, as
+registry forms. Its
 fees from the fee list, an invoice (the same INV numbering) for the filer to
 pay at revenue, the receipt number and file, and its documents. One receipt
 pays for one filing: a receipt number already on another filing is refused

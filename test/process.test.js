@@ -733,6 +733,8 @@ test('processes filed later at the court registry: fees, invoice, receipt (check
   const offered = await u.court3.get(`/api/process/cases/${c.id}/processes`);
   for (const t of ['Memorandum of appearance', 'Statement of defence', 'Motion on notice', 'Motion ex parte', 'Counter affidavit', 'Written address', 'Notice of preliminary objection'])
     assert.ok(offered.body.processTypes.includes(t), `${t} is offered at the court registry`);
+  for (const t of ['Subpoena ad testificandum', 'Subpoena duces tecum', 'Hearing notice'])
+    assert.ok(!offered.body.processTypes.includes(t), `${t} is a registry form, not a process filed`);
   const sd = await u.court3.post(`/api/process/cases/${c.id}/processes`, { processType: 'Statement of defence', filedOn: '2026-10-20' });
   assert.equal(sd.status, 201);
   assert.equal((await u.court3.del(`/api/process/processes/${sd.body.process.id}`)).status, 200);
