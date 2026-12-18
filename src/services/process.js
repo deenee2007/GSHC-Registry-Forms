@@ -46,15 +46,15 @@ const DEFAULTS = {
   // Processes filed later in a case, at the court's own registry (Others,
   // typed in, is always offered too). The originating process (writ of
   // summons with the statement of claim, originating summons, petition,
-  // charge) is filed at the Process Registry instead.
+  // charge) is filed at the Process Registry instead. Subpoenas and hearing
+  // notices are not here: the court issues them, as registry forms.
   filedProcesses: [
     'Memorandum of appearance', 'Statement of defence', 'Statement of defence and counterclaim',
     'Reply to statement of defence', 'Defence to counterclaim', 'Amended pleading',
     'Witness statement on oath', 'List of witnesses', 'List of documents',
     'Motion on notice', 'Motion ex parte', 'Counter affidavit', 'Further affidavit',
     'Notice of preliminary objection', 'Written address', 'Reply on points of law',
-    'Additional proof of evidence', 'Subpoena ad testificandum', 'Subpoena duces tecum',
-    'Notice to produce', 'Hearing notice', 'Notice of change of counsel',
+    'Additional proof of evidence', 'Notice to produce', 'Notice of change of counsel',
     'Notice of discontinuance', 'Terms of settlement'
   ]
 };
