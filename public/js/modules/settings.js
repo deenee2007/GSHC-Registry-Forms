@@ -654,6 +654,59 @@
         );
       }
 
+      // ── SAMPLE FORMS: every form filled with a worked example, to print for
+      // review. Nothing is saved; the QR code on them leads to no record. ──
+      async function renderSamples() {
+        ui.clear(panel);
+        const S = window.App.samples, out = window.App.output;
+        const items = S.list();
+        let qr = '';
+        try { qr = (await api.get('/admin/samples/qr')).qrDataUrl; } catch (e) { /* printed without the QR image */ }
+        const boxes = {};
+        const docOf = (x) => out.render(S.record(x, qr), x.unitName, x.def);
+        async function printSet(set) {
+          if (!set.length) { ui.toast('Tick at least one form.', 'error'); return; }
+          try { await api.post('/admin/samples/printed', { forms: set.map(x => x.key) }); } catch (e) { ui.toast(e.message, 'error'); return; }
+          const docs = set.map(docOf);
+          await out.printMany(set.length > 1 ? [out.sampleCover(set), ...docs] : docs);
+        }
+        function preview(x) {
+          const box = el('div', { class: 'sample-preview' });
+          box.innerHTML = docOf(x);
+          ui.modal(`Sample ${x.no}: ${x.def.label}`, box, { wide: true, confirmText: '🖨 Print', cancelText: 'Close', onConfirm: async () => { await printSet([x]); return true; } });
+        }
+        const ticked = () => items.filter(x => boxes[x.key].checked);
+        const tickAll = (on, module) => items.forEach(x => { if (!module || x.module === module) boxes[x.key].checked = on; });
+        panel.append(
+          el('p', { class: 'muted' }, `Every form filled with a worked example (${items.length} forms), to print for the Honourable Judges and the registry to read and suggest corrections. The samples are drawn exactly as the real forms print, with SAMPLE across each page, the sample's number at the top right, and a QR code that leads to no record. Nothing is saved, no form number is used and no email is sent; the audit log notes who printed them. All names, numbers and addresses are fictitious.`),
+          el('p', { class: 'muted' }, 'To keep a copy or send it, choose Save as PDF in the print window. When a form is corrected, its sample prints the new version.'),
+          el('div', { class: 'samples-actions' }, [
+            el('button', { class: 'btn btn--primary', type: 'button', onclick: () => printSet(items) }, `🖨 Print All (${items.length})`),
+            el('button', { class: 'btn', type: 'button', onclick: () => printSet(ticked()) }, '🖨 Print Ticked'),
+            el('button', { class: 'btn btn--ghost', type: 'button', onclick: () => tickAll(true) }, 'Tick all'),
+            el('button', { class: 'btn btn--ghost', type: 'button', onclick: () => tickAll(false) }, 'Untick all')
+          ])
+        );
+        S.MODULES.forEach(m => {
+          const mine = items.filter(x => x.module === m);
+          if (!mine.length) return;
+          panel.append(
+            el('div', { class: 'case-docs__head' }, [el('h3', null, `${m} (${mine.length})`),
+              el('div', { class: 'samples-actions' }, [
+                el('button', { class: 'btn btn--small', type: 'button', onclick: () => printSet(mine) }, `🖨 Print ${m}`),
+                el('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => tickAll(true, m) }, 'Tick these')])]),
+            ui.table([
+              { label: '', node: x => { boxes[x.key] = boxes[x.key] || el('input', { type: 'checkbox', 'aria-label': `Tick ${x.def.label}` }); return boxes[x.key]; } },
+              { label: 'Sample', value: x => String(x.no) },
+              { label: 'Form', value: x => x.def.label }
+            ], mine, [
+              { label: 'Preview', onClick: x => preview(x) },
+              { label: '🖨 Print', onClick: x => printSet([x]) }
+            ])
+          );
+        });
+      }
+
       // ── PUBLIC HOLIDAYS: marked in the Court Diary, with a warning when a date is fixed on one ──
       async function renderHolidays() {
         const s = await api.get('/holidays/settings');
@@ -724,7 +777,7 @@
 
       const tabDefs = [
         ['Users', renderUsers], ['Units', renderUnits], ['Form Access', renderFormAccess],
-        ['Signing Rules', renderSigning], ['Process Registry', renderProcess], ['Personnel', renderPersonnel], ['Public Holidays', renderHolidays], ['Cash Flow', renderCashflow], ['Audit Log', renderAudit]
+        ['Signing Rules', renderSigning], ['Process Registry', renderProcess], ['Personnel', renderPersonnel], ['Public Holidays', renderHolidays], ['Cash Flow', renderCashflow], ['Sample Forms', renderSamples], ['Audit Log', renderAudit]
       ];
       tabDefs.forEach(([name, fn], i) => {
         const btn = el('button', { class: 'tab' + (i === 0 ? ' is-active' : ''), role: 'tab', onclick: () => {

@@ -14,6 +14,7 @@ const settings = require('../services/settings');
 const audit = require('../services/audit');
 const config = require('../config');
 const backup = require('../services/backup');
+const verification = require('../services/verification');
 const { HttpError, requireLogin, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -65,6 +66,19 @@ async function cleanUserInput(body, units) {
 }
 
 // ── Reference data for the Settings screens ──
+// Sample forms for review: the QR code printed on them holds only words,
+// so scanning it leads to no record and no address.
+const SAMPLE_QR_TEXT = 'SAMPLE FORM FOR REVIEW. NOT A COURT DOCUMENT. THIS CODE LEADS TO NO RECORD.';
+router.get('/samples/qr', wrap(async (req, res) => {
+  res.json({ qrDataUrl: await verification.qrDataUrl(SAMPLE_QR_TEXT) });
+}));
+router.post('/samples/printed', wrap(async (req, res) => {
+  const forms = Array.isArray(req.body && req.body.forms) ? req.body.forms.map(String).filter(k => catalogue.get(k)).slice(0, 100) : [];
+  if (!forms.length) throw new HttpError(400, 'Choose at least one form.');
+  await audit.log(req, 'sample_forms_printed', { details: { count: forms.length, forms } });
+  res.json({ ok: true });
+}));
+
 router.get('/meta', wrap(async (req, res) => {
   res.json({ privileges: PRIVILEGES, signerRoles: SIGNER_ROLES, mailEnabled: mail.enabled(), settings: await settings.get() });
 }));

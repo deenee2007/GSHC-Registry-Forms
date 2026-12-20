@@ -231,7 +231,7 @@ h1 { font-size: 1.35rem; margin: 0; }
 .line.long   { min-width: 240px; }
 /* A filled detail reads as part of the sentence (still bold); only a blank
    left empty keeps its line, to show it and to fill by hand. */
-.line:not(:empty) { border-bottom: none; padding: 0; min-width: 0; }
+.line:not(:empty) { border-bottom: none; padding: 0; min-width: 0; display: inline; }
 
 .doc-fees { display: flex; gap: 26px; flex-wrap: wrap; margin: 8px 0; }
 /* Signature blocks: right-aligned, with a full paragraph of breathing room above */
@@ -1231,3 +1231,18 @@ button.dash-card:hover { border-color: var(--green-500); }
 .diary-month__day.is-holiday { background: #fff7e6; border-color: #f0c674; }
 .diary-month__holiday { display: block; font-size: .68rem; line-height: 1.2; color: #7a4b00; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .settings-row .input--narrow { width: 4.5rem; flex: 0 0 auto; }
+
+/* Sample forms for review (Settings, Sample Forms) */
+.doc-sample-ref { position: absolute; top: 6mm; right: 8mm; padding: 2px 8px; border: 1px solid #b3261e; color: #b3261e;
+  font-size: 9pt; font-weight: 700; letter-spacing: .04em; background: #fff; z-index: 1; }
+.doc-table--compact { font-size: 9pt; line-height: 1.2; }
+.doc-table--compact th, .doc-table--compact td { padding: 1px 6px; }
+.sample-preview { max-height: 75vh; overflow: auto; background: #e9eeea; padding: 12px; }
+.sample-preview .court-doc { margin: 0 auto; }
+.samples-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 1rem; }
+@media print {
+  @page wide { size: A4 landscape; margin: 0; }
+  body.is-printing .print-page { break-after: page; }
+  body.is-printing .print-page:last-child { break-after: auto; }
+  body.is-printing .print-page--wide { page: wide; }
+}

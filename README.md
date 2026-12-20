@@ -32,6 +32,21 @@ block or the footer spill onto a second sheet; the screen keeps it at full
 size. A downloaded saved copy does the same when printed from the file.
 Only a document too long even at 80% (a long cause list) runs on.
 
+## Sample forms for review
+**Settings → Sample Forms** (administrators) prints every form filled
+with a worked example, for the Honourable Judges and the registry to read
+and suggest corrections: all 40 at once (with a cover page listing them),
+one unit's forms, the forms ticked, or one form, with **Preview** to read
+one on screen. The samples are drawn by the same templates as the real
+forms, so a corrected form prints its new version at once. Each page
+carries SAMPLE across it, its sample number at the top right (Sample 12 is
+always the same form), and a QR code that holds only the words "sample
+form, not a court document" and so leads to no record or address. Nothing
+is saved, no form number is used and no email is sent; the audit log notes
+who printed them and which forms. All names, numbers and addresses in the
+samples are fictitious. Save as PDF in the print window gives a file to
+send.
+
 ## User guide
 **❓ Help** in the menu (and **User guide** on the sign in screen) opens
 `/guide`: one page each for everyone, registry and unit staff, judges and
@@ -901,4 +916,7 @@ test/                     end to end API tests
 Form fields are defined once, in `public/js/modules/registry.js`,
 `appeals.js` and `execution.js`; the server reads the same definitions.
 Printed layouts are in `public/js/core/output.js`. A new form also needs a
-signing rule, which an administrator sets in Settings.
+signing rule, which an administrator sets in Settings. Add its worked
+example to `public/js/core/samples.js` (a form with none prints with its
+boxes filled from their labels); `test/samples.test.js` checks that every
+form has one and that it fills only the form's own boxes.
