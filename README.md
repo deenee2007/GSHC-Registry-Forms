@@ -92,7 +92,13 @@ line; finalising them still locks them and issues a verification code.
   as read**, **✕** to clear one and **Clear all**. On the right, the user's
   name, role and initials; clicked, **My Account**, **My Signature**
   (signers), **Help** and **Sign Out**.
-* **Home:** what needs your attention and quick links to each form.
+* **Home:** what needs your attention and quick links to each form. Every
+  figure opens what it counts: Drafts, Awaiting Signature, Returned and
+  Signed open **Documents** (the forms of all your units, by status, with
+  the unit, a search and Open); the administrator's Active Users and
+  Signers open Settings, Users with that list shown, and Units opens
+  Settings, Units. Users and signers counted are the work accounts, as
+  Settings lists them.
 * **Awaiting My Signature** (signers): forms sent to you; review, approve
   with your PIN, or return with comments.
 * **My Submissions:** forms you submitted, under Approved (ready to print),

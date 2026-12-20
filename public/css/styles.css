@@ -1246,3 +1246,4 @@ button.dash-card:hover { border-color: var(--green-500); }
   body.is-printing .print-page:last-child { break-after: auto; }
   body.is-printing .print-page--wide { page: wide; }
 }
+.users-show { display: inline-flex; align-items: center; gap: .4rem; }
