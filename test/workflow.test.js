@@ -333,7 +333,7 @@ test('Marriage Registry: the unit and its six forms; signed by hand, finalised w
   let r = await clerk.post('/api/records', { unitKey: 'marriage', formType: 'marriage-particulars',
     data: { marriageNo: 'GMR/1/2026', husbandName: 'Musa Bello', husbandCondition: 'Bachelor', wifeName: 'Aisha Ahmed', wifeCondition: 'Spinster', husbandDate: '2026-11-10' } });
   assert.equal(r.status, 201, JSON.stringify(r.body));
-  assert.equal(r.body.record.summary, 'Musa Bello');
+  assert.equal(r.body.record.summary, 'Musa Bello and Aisha Ahmed');
   r = await clerk.post(`/api/records/${r.body.record.id}/submit`, {});
   assert.equal(r.body.record.status, 'final', 'no digital signature line: finalised');
   assert.ok(r.body.record.verifyCode);

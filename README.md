@@ -921,7 +921,13 @@ test/                     end to end API tests
 ## Adding or changing forms
 Form fields are defined once, in `public/js/modules/registry.js`,
 `appeals.js` and `execution.js`; the server reads the same definitions.
-Printed layouts are in `public/js/core/output.js`. A new form also needs a
+Printed layouts are in `public/js/core/output.js`. The Reference and Party / Title
+every list shows come from `public/js/core/summary.js`, which the server
+also runs: the suit, case, appeal or marriage file number; the parties
+("Plaintiff v. Defendant", "Husband and Wife"), never the court's name; a
+cause list's court and day ("High Court 3, 19 January 2027"). When that
+rule changes, raise `SUMMARY_VERSION` in `src/services/seed.js` and saved
+records are brought up to date once at startup. A new form also needs a
 signing rule, which an administrator sets in Settings. Add its worked
 example to `public/js/core/samples.js` (a form with none prints with its
 boxes filled from their labels); `test/samples.test.js` checks that every

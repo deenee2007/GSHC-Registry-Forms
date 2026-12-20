@@ -93,7 +93,7 @@ test('the case file lists every document for a number across units, oldest first
   assert.equal(r.status, 200);
   const exact = r.body.cases[0];
   assert.equal(exact.caseNo, 'GM/45/2026', 'the number typed in full comes first');
-  assert.equal(exact.parties, 'Musa Bello');
+  assert.equal(exact.parties, 'Musa Bello v. Ali Sani');
   assert.equal(exact.documents.length, 3, 'two summonses and the signed notice; not the other unit\'s draft');
   const ex = exact.documents.find(d => d.unitKey === 'execution');
   assert.equal(ex.canOpen, false);

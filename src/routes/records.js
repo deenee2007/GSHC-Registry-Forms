@@ -297,7 +297,7 @@ router.post('/', wrap(async (req, res) => {
   const { data, error } = catalogue.cleanData(formType, input);
   if (error) throw new HttpError(400, error);
   const rec = new Record({
-    unitKey, formType, data, ...catalogue.describe(formType, data),
+    unitKey, formType, data, ...catalogue.describe(formType, data, unit.name),
     createdBy: req.user._id, createdByName: req.user.fullName, updatedBy: req.user._id
   });
   await saveRecord(rec);
@@ -321,7 +321,8 @@ router.put('/:id', wrap(async (req, res) => {
   const { data, error } = catalogue.cleanData(rec.formType, merged);
   if (error) throw new HttpError(400, error);
   rec.data = data;
-  Object.assign(rec, catalogue.describe(rec.formType, data));
+  const recUnit = await Unit.findOne({ key: rec.unitKey }, 'name').lean();
+  Object.assign(rec, catalogue.describe(rec.formType, data, recUnit && recUnit.name));
   rec.updatedBy = req.user._id;
   rec.markModified('data');
   await saveRecord(rec);

@@ -78,3 +78,35 @@ test('the sample QR code and the audit entry are for administrators only', async
   const log = await AuditLog.findOne({ action: 'sample_forms_printed' }).lean();
   assert.deepEqual(log.details.forms, ['hearing-notice', 'civil-summons']);
 });
+
+test('every list shows the parties (or a cause list\'s court and day), never the court\'s name', async () => {
+  const App = loadSamples();
+  const catalogue = require('../src/forms/catalogue');
+  for (const x of App.samples.list()) {
+    const { ref, summary } = catalogue.describe(x.key, App.samples.record(x, '').data, x.unitName);
+    assert.ok(summary, `${x.key} has a summary`);
+    assert.doesNotMatch(summary, /High Court of Justice|Judicial Division|Hon\. Justice/i, `${x.key}: "${summary}"`);
+    if (x.key === 'cause-list') assert.equal(summary, 'High Court 3, 19 January 2027');
+    else if (!['affidavit-of-means', 'public-auction-receipt', 'statutory-notice-auction'].includes(x.key)) assert.match(summary, / v\. | and /, `${x.key}: "${summary}"`);
+    if (x.key !== 'cause-list') assert.match(ref, /^(GM|GMA)\//, `${x.key}: the reference is the suit, case, appeal or marriage number ("${ref}")`);
+  }
+});
+
+test('a cause list saved in a court is listed by its court and day; saved records are brought up to date once', async () => {
+  const { Record } = require('../src/models');
+  const seed = require('../src/services/seed');
+  const r = await admin('POST', '/api/records', { unitKey: 'hc3', formType: 'cause-list', data: { judgeType: 'single', judgeName: 'Hon. Justice A. B. Example', listFor: 'day', sittingDate: '2027-01-19', sittingTime: '9:00', division: 'Gombe Judicial Division', entries: [{ suitNumber: 'GM/1/2026', parties: 'A v. B' }], preparedBy: 'Registrar' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.record.summary, 'High Court 3, 19 January 2027');
+  const h = await admin('POST', '/api/records', { unitKey: 'hc1', formType: 'hearing-notice', data: { suitNumber: 'GM/9/2026', plaintiff: 'Musa Ali', defendant: 'Garba Tela', recipientName: 'Garba Tela', recipientAddress: 'Gombe', stage: 'Mention', hearingDate: '2027-01-12', hearingTime: '9:00', issuePlace: 'Gombe', issueDate: '2026-12-14' } });
+  assert.equal(h.body.record.summary, 'Musa Ali v. Garba Tela');
+  // A record saved under the old rule shows the court's name until the update runs.
+  await Record.collection.updateOne({ _id: new mongoose.Types.ObjectId(h.body.record.id) }, { $set: { summary: 'High Court of Justice, Gombe' } });
+  await mongoose.connection.collection('appmeta').deleteOne({ _id: 'recordSummaries' });
+  await seed.refreshSummaries(() => {});
+  assert.equal((await Record.findById(h.body.record.id).lean()).summary, 'Musa Ali v. Garba Tela');
+  // Once only: a second run changes nothing.
+  await Record.collection.updateOne({ _id: new mongoose.Types.ObjectId(h.body.record.id) }, { $set: { summary: 'left alone' } });
+  await seed.refreshSummaries(() => {});
+  assert.equal((await Record.findById(h.body.record.id).lean()).summary, 'left alone');
+});
