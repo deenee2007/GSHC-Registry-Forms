@@ -169,6 +169,14 @@
   }
 
   function verificationBlock(record) {
+    // A sample: the QR code holds only the words "sample", and leads to no record.
+    if (record.sample) return `<div class="doc-verify">
+      ${record.qrDataUrl ? `<img class="doc-qr" src="${record.qrDataUrl}" alt="Sample QR code">` : ''}
+      <div class="doc-verify__text">
+        <div><strong>Verification code: ${esc(record.verifyCode)}</strong></div>
+        <div>This is a sample. On a real form, scanning the QR code or entering the code at the address printed here confirms that the document is genuine; this QR code leads to no record.</div>
+      </div>
+    </div>`;
     if (!record.verifyCode || !record.qrDataUrl) return '';
     return `<div class="doc-verify">
       <img class="doc-qr" src="${record.qrDataUrl}" alt="Verification QR code">
@@ -184,6 +192,10 @@
     const who = record.submittedByName || record.createdByName;
     const by = who ? `  ·  Prepared by: ${esc(who)}` : '';
     const when = record.finalizedAt ? `Issued: ${formatDateTime(record.finalizedAt)}` : `Generated: ${formatDateTime(record.updatedAt || record.createdAt)}`;
+    if (record.sample) return `<footer class="doc-footer">
+      <span>Sample ${esc(record.sampleNo)} for review. Not a court document. All names, numbers and addresses are fictitious.</span>
+      <span>Powered by the Directorate of ICT, Gombe State High Court of Justice</span>
+    </footer>`;
     return `<footer class="doc-footer">
       <span>${when}${by}</span>
       <span>Powered by the Directorate of ICT, Gombe State High Court of Justice</span>
@@ -192,20 +204,23 @@
 
   // Anything not signed and final carries a watermark, so a draft copy can
   // never pass for the official document.
-  const WATERMARK = { draft: 'DRAFT · NOT VALID', pending: 'AWAITING SIGNATURE · NOT VALID', returned: 'DRAFT · NOT VALID', offline: 'DRAFT · NOT VALID', revoked: 'REVOKED' };
+  const WATERMARK = { draft: 'DRAFT · NOT VALID', pending: 'AWAITING SIGNATURE · NOT VALID', returned: 'DRAFT · NOT VALID', offline: 'DRAFT · NOT VALID', revoked: 'REVOKED', sample: 'SAMPLE' };
 
   // A national form (the Registrar's Certificate of marriage): the coat of
   // arms alone, centred, without the High Court's masthead; landscape.
+  // A sample carries its number in the corner, for comments to refer to.
+  const sampleRef = (record) => record.sample ? `<div class="doc-sample-ref">SAMPLE ${esc(record.sampleNo)}</div>` : '';
+
   function nationalShell(inner, record) {
     const mark = WATERMARK[record.status];
     return `<article class="court-doc court-doc--landscape court-doc--national${mark ? ' court-doc--marked' : ''}"${mark ? ` data-watermark="${esc(mark)}"` : ''}>` +
-      `<header class="doc-arms"><img class="doc-arms__img" src="/assets/coat.png" alt="Coat of arms of Nigeria"></header>${inner}${leftoverSignatures()}${verificationBlock(record)}${footer(record)}</article>`;
+      `${sampleRef(record)}<header class="doc-arms"><img class="doc-arms__img" src="/assets/coat.png" alt="Coat of arms of Nigeria"></header>${inner}${leftoverSignatures()}${verificationBlock(record)}${footer(record)}</article>`;
   }
 
   function shell(unitName, inner, record) {
     const mark = WATERMARK[record.status];
     return `<article class="court-doc${mark ? ' court-doc--marked' : ''}"${mark ? ` data-watermark="${esc(mark)}"` : ''}>` +
-      `${masthead(unitName)}${inner}${leftoverSignatures()}${verificationBlock(record)}${footer(record)}</article>`;
+      `${sampleRef(record)}${masthead(unitName)}${inner}${leftoverSignatures()}${verificationBlock(record)}${footer(record)}</article>`;
   }
 
   /* ---- the 13 registry forms ------------------------------------------- */
@@ -1461,6 +1476,12 @@
     if (!page) return 1;
     const before = root.getAttribute("style");
     root.style.cssText = "display:block;position:absolute;left:-10000px;top:0;visibility:hidden";
+    const z = fitDoc(page);
+    if (before === null) root.removeAttribute("style"); else root.setAttribute("style", before);
+    return z;
+  }
+  // Shrink one document to its sheet; it must be measurable (on the page).
+  function fitDoc(page) {
     page.style.zoom = ""; page.style.width = "";
     page.style.maxWidth = "none";
     // A landscape form (the Registrar's Certificate) on a sideways A4 sheet.
@@ -1478,7 +1499,6 @@
         z = Math.max(MIN_ZOOM, z - 0.02);
       }
     }
-    if (before === null) root.removeAttribute("style"); else root.setAttribute("style", before);
     return z;
   }
 
@@ -1503,5 +1523,38 @@
     setTimeout(cleanup, 1000);
   }
 
-  window.App.output = { render, print, fitToPage, splitDate, formatDateTime };
+  // Several documents in one print job, each on its own sheet (a landscape
+  // one on a sideways sheet). docs: the markup of each, in order.
+  async function printMany(docs) {
+    let root = document.getElementById("print-root");
+    if (!root) { root = document.createElement("div"); root.id = "print-root"; document.body.appendChild(root); }
+    root.innerHTML = docs.map(h => `<div class="print-page">${h}</div>`).join("");
+    await imagesReady(root);
+    root.style.cssText = "display:block;position:absolute;left:-10000px;top:0;visibility:hidden";
+    root.querySelectorAll(".print-page").forEach(p => {
+      const doc = p.querySelector(".court-doc");
+      if (!doc) return;
+      if (doc.classList.contains("court-doc--landscape")) p.classList.add("print-page--wide");
+      fitDoc(doc);
+    });
+    root.removeAttribute("style");
+    document.body.classList.add("is-printing");
+    const cleanup = () => { document.body.classList.remove("is-printing"); root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+    setTimeout(cleanup, 1000);
+  }
+
+  // The first page of a set of samples: what they are, and the list.
+  function sampleCover(items) {
+    const rows = items.map(x => `<tr><td>${x.no}</td><td>${esc(x.def.label)}</td><td>${esc(x.module)}</td></tr>`).join("");
+    return `<article class="court-doc court-doc--marked" data-watermark="SAMPLE">${masthead("Directorate of ICT")}` +
+      title("SAMPLE FORMS FOR REVIEW") +
+      `<p>These are samples of the forms of the GSHC Registry System, filled in as staff would fill them, for review by the Honourable Judges and the registry. They are not court documents. All names, numbers and addresses in them are fictitious.</p>
+      <p>To suggest a correction, write the sample number shown at the top right of the page, and the change. For example: "Sample ${items[0] ? items[0].no : 1}, paragraph 2: replace ... with ...".</p>
+      <table class="doc-table doc-table--compact"><thead><tr><th>Sample</th><th>Form</th><th>Unit</th></tr></thead><tbody>${rows}</tbody></table>
+      <footer class="doc-footer"><span>Printed ${esc(formatDateTime(new Date().toISOString()))}. ${items.length} form${items.length === 1 ? "" : "s"}.</span><span>Powered by the Directorate of ICT, Gombe State High Court of Justice</span></footer></article>`;
+  }
+
+  window.App.output = { render, print, printMany, sampleCover, fitToPage, splitDate, formatDateTime };
 })();
