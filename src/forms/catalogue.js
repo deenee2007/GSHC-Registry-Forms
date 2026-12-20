@@ -12,6 +12,7 @@ const path = require('path');
 const vm = require('vm');
 
 const MODULE_DIR = path.join(__dirname, '..', '..', 'public', 'js', 'modules');
+const SUMMARY_FILE = path.join(__dirname, '..', '..', 'public', 'js', 'core', 'summary.js');
 
 // unit type -> module file and the name the module registers under
 const MODULES = {
@@ -28,6 +29,8 @@ function load() {
     const code = fs.readFileSync(path.join(MODULE_DIR, file), 'utf8');
     vm.runInContext(code, sandbox, { filename: file });
   });
+  // The Reference and Party / Title rule, shared with the browser.
+  vm.runInContext(fs.readFileSync(SUMMARY_FILE, 'utf8'), sandbox, { filename: 'summary.js' });
   const byModule = sandbox.window.App.allFormsByModule || {};
 
   const forms = {};      // formType -> { label, schema, unitType }
@@ -40,7 +43,7 @@ function load() {
       forms[key] = { label: def.label, schema: JSON.parse(JSON.stringify(def.schema || [])), unitType };
     });
   });
-  return { forms, byUnitType };
+  return { forms, byUnitType, summaryOf: sandbox.window.App.formSummary.describe };
 }
 
 const catalogue = load();
@@ -53,19 +56,13 @@ function formsForUnit(unit) {
   return catalogue.byUnitType[unit.type] || [];
 }
 
-// Short reference and summary shown in record lists, mirroring the rules
-// the browser used before (first full width / party field, first number field).
-function describe(formType, data) {
+// The Reference and Party / Title shown in record lists (public/js/core/summary.js).
+// unitName: the unit's name, for a cause list ("High Court 3, 19 January 2027").
+function describe(formType, data, unitName) {
   const def = get(formType);
   if (!def) return { ref: '', summary: '' };
-  const fields = def.schema.filter(s => s.name);
-  // A form may name the box that sums it up (summary: true); else the first wide box or a party's name.
-  const sumField = fields.find(s => s.summary) || fields.find(s => s.full && typeof data[s.name] === 'string') ||
-                   fields.find(s => /title|party|name|plaintiff|appellant/i.test(s.name));
-  const refField = fields.find(s => /no\.?$|number|ref|suitno/i.test(s.name) || /No\./i.test(s.label || ''));
-  const text = v => (typeof v === 'string' ? v : '').slice(0, 300);
-  return { ref: refField ? text(data[refField.name]) : '', summary: sumField ? text(data[sumField.name]) : '',
-    caseNos: caseNumbers(formType, data), events: courtDates(formType, data) };
+  const { ref, summary } = catalogue.summaryOf(formType, data || {}, def.schema, unitName);
+  return { ref, summary, caseNos: caseNumbers(formType, data), events: courtDates(formType, data) };
 }
 
 // The day (and time) a document calls people to court, for the hearing
@@ -185,4 +182,4 @@ function cleanData(formType, input) {
   return { data: out };
 }
 
-module.exports = { ...catalogue, MODULES, get, formsForUnit, describe, cleanData, addMonths, addDays, listNote, caseNumbers, normalizeCase, CASE_FIELDS, COURT_DATES, courtDates };
+module.exports = { forms: catalogue.forms, byUnitType: catalogue.byUnitType, MODULES, get, formsForUnit, describe, cleanData, addMonths, addDays, listNote, caseNumbers, normalizeCase, CASE_FIELDS, COURT_DATES, courtDates };

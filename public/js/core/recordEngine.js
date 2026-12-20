@@ -78,7 +78,7 @@
 
     function rows() {
       const local = offline.map(e => ({
-        ...e, id: e.localId, status: 'offline', ref: '', summary: summaryOf(e),
+        ...e, id: e.localId, status: 'offline', ...listOf(e),
         formLabel: defOf(e.formType) ? defOf(e.formType).label : e.formType,
         createdByName: e.userName, createdAt: e.savedAt
       }));
@@ -87,11 +87,12 @@
       return [...local, ...records.filter(r => !edited.has(r.id))];
     }
 
-    function summaryOf(e) {
+    // A draft kept on this computer: the same rule as the server's lists.
+    function listOf(e) {
       const def = defOf(e.formType);
-      if (!def) return '';
-      const f = def.schema.find(s => s.name && /title|party|name|plaintiff|appellant|suit/i.test(s.name));
-      return f ? String(e.data[f.name] || '') : '';
+      if (!def) return { ref: '', summary: '' };
+      const { ref, summary } = window.App.formSummary.describe(e.formType, e.data, def.schema, unit.name);
+      return { ref, summary };
     }
 
     function renderList() {

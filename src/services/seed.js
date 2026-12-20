@@ -107,6 +107,28 @@ async function fillCaseNumbers(log = console.log) {
   if (n) log(`  Case numbers and court dates filled in for ${n} earlier record(s).`);
 }
 
+// The Reference and Party / Title of every saved record, worked out again
+// once whenever the rule (public/js/core/summary.js) changes: version 2
+// shows the parties ("A v. B"), never the court's name, and a cause list's
+// court and day.
+const SUMMARY_VERSION = 2;
+async function refreshSummaries(log = console.log) {
+  const meta = mongoose.connection.collection('appmeta');
+  const done = await meta.findOne({ _id: 'recordSummaries' });
+  if (done && done.version >= SUMMARY_VERSION) return;
+  const { Record, Unit } = require('../models');
+  const names = Object.fromEntries((await Unit.find({}, 'key name').lean()).map(u => [u.key, u.name]));
+  let n = 0;
+  for await (const r of Record.find({}, 'formType data unitKey ref summary').lean().cursor()) {
+    const { ref, summary } = catalogue.describe(r.formType, r.data || {}, names[r.unitKey]);
+    if (ref === (r.ref || '') && summary === (r.summary || '')) continue;
+    await Record.collection.updateOne({ _id: r._id }, { $set: { ref, summary } });
+    n++;
+  }
+  await meta.updateOne({ _id: 'recordSummaries' }, { $set: { version: SUMMARY_VERSION, at: new Date(), changed: n } }, { upsert: true });
+  if (n) log(`  Record lists: the reference and parties of ${n} record(s) brought up to date.`);
+}
+
 // Staff sign in with their email: once, every account that has an email
 // address takes it as its username (the built in admin account keeps
 // "admin", which ADMIN_RESET looks for; it can still sign in by email).
@@ -215,6 +237,7 @@ async function seedAll(log = console.log) {
   await retireRoles(log);
   await updateFormConfigs(log);
   await fillCaseNumbers(log);
+  await refreshSummaries(log);
   await usernamesToEmail(log);
   await fillReceiptKeys(log);
   await require('./process').undoOfficialFeesOnce(log);
@@ -224,4 +247,4 @@ async function seedAll(log = console.log) {
   return created;
 }
 
-module.exports = { workLinksOnce, personnelUnitOnce, seedAll, resetAdmin, report, updateFormConfigs, retireRoles, fillCaseNumbers, usernamesToEmail, SEED_UNITS };
+module.exports = { workLinksOnce, personnelUnitOnce, seedAll, resetAdmin, report, updateFormConfigs, retireRoles, fillCaseNumbers, usernamesToEmail, refreshSummaries, SEED_UNITS };
