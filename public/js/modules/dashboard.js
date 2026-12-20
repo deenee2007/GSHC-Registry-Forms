@@ -232,21 +232,22 @@
         }
         if (!isAdmin) {
           const sum = (k) => Object.values(stats.byUnit).reduce((n, u) => n + u[k], 0);
-          row.appendChild(card(ui, sum('draft'), 'Drafts'));
-          row.appendChild(card(ui, sum('pending'), 'Awaiting Signature'));
-          row.appendChild(card(ui, sum('returned'), 'Returned', sum('returned') ? 'dash-card--warn' : ''));
-          row.appendChild(card(ui, sum('final'), 'Signed'));
+          const docs = (status) => () => router.loadModule('documents', { status });
+          row.appendChild(card(ui, sum('draft'), 'Drafts', '', docs('draft')));
+          row.appendChild(card(ui, sum('pending'), 'Awaiting Signature', '', docs('pending')));
+          row.appendChild(card(ui, sum('returned'), 'Returned', sum('returned') ? 'dash-card--warn' : '', docs('returned')));
+          row.appendChild(card(ui, sum('final'), 'Signed', '', docs('final')));
         }
         // The administrator's overview cards join the same row, at the top.
         if (isAdmin) {
           let sys = null;
           try { sys = await api.get('/admin/stats'); } catch (e) { /* ignore */ }
           if (sys) row.append(
-            card(ui, sys.activeUsers, 'Active Users', '', () => router.loadModule('settings')),
-            card(ui, sys.signers, 'Signers'),
-            card(ui, sys.units, 'Units'),
-            card(ui, (sys.records.pending || 0), 'Awaiting Signature', sys.records.pending ? 'dash-card--warn' : ''),
-            card(ui, (sys.records.final || 0), 'Signed Documents', 'dash-card--ok')
+            card(ui, sys.activeUsers, 'Active Users', '', () => router.loadModule('settings', { tab: 'Users', show: 'active' })),
+            card(ui, sys.signers, 'Signers', '', () => router.loadModule('settings', { tab: 'Users', show: 'signers' })),
+            card(ui, sys.units, 'Units', '', () => router.loadModule('settings', { tab: 'Units' })),
+            card(ui, (sys.records.pending || 0), 'Awaiting Signature', sys.records.pending ? 'dash-card--warn' : '', () => router.loadModule('documents', { status: 'pending' })),
+            card(ui, (sys.records.final || 0), 'Signed Documents', 'dash-card--ok', () => router.loadModule('documents', { status: 'final' }))
           );
         }
         if (row.children.length) dash.appendChild(row);

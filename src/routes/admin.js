@@ -390,8 +390,9 @@ router.put('/forms/:formType/signers', wrap(async (req, res) => {
 router.get('/stats', wrap(async (req, res) => {
   const { Record } = require('../models');
   const [users, activeUsers, signers, units, byStatus] = await Promise.all([
-    User.countDocuments(), User.countDocuments({ active: true }),
-    User.countDocuments({ active: true, 'signerRoles.0': { $exists: true } }),
+    // Work accounts, as Settings, Users lists them (personal staff accounts are on the Nominal Roll).
+    User.countDocuments({ kind: { $ne: 'personal' } }), User.countDocuments({ kind: { $ne: 'personal' }, active: true }),
+    User.countDocuments({ kind: { $ne: 'personal' }, active: true, 'signerRoles.0': { $exists: true } }),
     Unit.countDocuments({ active: true }),
     Record.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }])
   ]);

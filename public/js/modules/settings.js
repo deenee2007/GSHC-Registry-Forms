@@ -74,6 +74,7 @@
       }
 
       // ── USERS ──
+      let usersShow = ctx.show || 'all';
       async function renderUsers() {
         ui.clear(panel);
         const [{ users }, units] = await Promise.all([api.get('/admin/users'), allUnits()]);
@@ -89,8 +90,15 @@
             renderUsers();
           } catch (e) { globalAlerts.checked = !globalAlerts.checked; ui.toast(e.message, 'error'); }
         });
+        // Which users to list: all, active, signers (active, with a signing role) or deactivated.
+        const SHOW = { all: 'All users', active: 'Active users', signers: 'Signers', inactive: 'Deactivated' };
+        const showPick = el('select', { class: 'sort-select', 'aria-label': 'Show' }, Object.entries(SHOW).map(([k, v]) => el('option', { value: k }, v)));
+        showPick.value = SHOW[usersShow] ? usersShow : 'all';
+        showPick.addEventListener('change', () => { usersShow = showPick.value; renderUsers(); });
+        const shown = users.filter(u => ({ all: true, active: u.active, signers: u.active && u.signerRoles.length > 0, inactive: !u.active })[showPick.value]);
         panel.appendChild(el('div', { class: 'toolbar' }, [
           el('button', { class: 'btn btn--primary', onclick: () => userForm(null, units) }, '+ Add User'),
+          el('label', { class: 'users-show' }, ['Show ', showPick, el('span', { class: 'muted' }, ` ${shown.length} of ${users.length}`)]),
           el('label', { class: 'check check--plain alert-switch' }, [globalAlerts,
             meta.mailEnabled ? ' Send email alerts to all users' : ' Email alerts (email is not set up on the server)']),
           meta.mailEnabled ? el('button', { class: 'btn btn--ghost', title: 'Check that the server can send email', onclick: testEmail }, '✉ Send a Test Email') : null
@@ -101,6 +109,7 @@
           : (u.unitKeys.length ? u.unitKeys.map(unitName).join(', ') : (u.signerRoles.some(r => ['chief_judge', 'chief_registrar'].includes(r)) ? 'All units' : u.signerRoles.some(r => ['cj_aide', 'dcr_admin_finance', 'accountant'].includes(r)) && !u.signerRoles.some(r => !['cj_aide', 'dcr_admin_finance', 'accountant'].includes(r)) ? 'Cash Flow only' : 'No unit'));
         const alertsOf = (u) => !u.email ? 'No email' : !meta.settings.emailAlerts ? 'Off for everyone'
           : u.emailAlertsBlocked ? 'Off (by admin)' : u.emailAlerts ? 'On' : 'Off (by user)';
+        if (!shown.length) { panel.appendChild(ui.empty({ active: 'No active users.', signers: 'No signers yet. Give a user a signing role with Edit.', inactive: 'No deactivated accounts.' }[showPick.value] || 'No users yet.')); return; }
         panel.appendChild(ui.table(
           [
             { label: 'User', node: u => el('div', null, [
@@ -115,7 +124,7 @@
             { label: 'Email Alerts', value: alertsOf },
             { label: 'Status', node: u => el('span', { class: 'badge ' + (u.active ? 'badge--final' : 'badge--revoked') }, u.active ? 'Active' : 'Inactive') }
           ],
-          users,
+          shown,
           [
             { label: 'Edit', onClick: u => userForm(u, units) },
             { label: 'More ▾', onClick: u => userActions(u) }
@@ -779,15 +788,17 @@
         ['Users', renderUsers], ['Units', renderUnits], ['Form Access', renderFormAccess],
         ['Signing Rules', renderSigning], ['Process Registry', renderProcess], ['Personnel', renderPersonnel], ['Public Holidays', renderHolidays], ['Cash Flow', renderCashflow], ['Sample Forms', renderSamples], ['Audit Log', renderAudit]
       ];
+      // Home's figures open a given tab (Users, Units).
+      const start = Math.max(0, tabDefs.findIndex(([name]) => name === ctx.tab));
       tabDefs.forEach(([name, fn], i) => {
-        const btn = el('button', { class: 'tab' + (i === 0 ? ' is-active' : ''), role: 'tab', onclick: () => {
+        const btn = el('button', { class: 'tab' + (i === start ? ' is-active' : ''), role: 'tab', onclick: () => {
           tabsBar.querySelectorAll('.tab').forEach(t => t.classList.remove('is-active'));
           btn.classList.add('is-active');
           fn().catch(e => ui.toast(e.message, 'error'));
         } }, name);
         tabsBar.appendChild(btn);
       });
-      await renderUsers();
+      await tabDefs[start][1]();
     }
   };
 })();

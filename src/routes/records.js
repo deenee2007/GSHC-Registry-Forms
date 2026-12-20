@@ -139,7 +139,10 @@ router.get('/', wrap(async (req, res) => {
     if (!canAccessUnit(req.user, unitKey) || !can(req.user, 'view')) throw new HttpError(403, 'You do not have access to this unit.');
     q.unitKey = unitKey;
   } else if (!isAdmin(req.user)) {
-    throw new HttpError(400, 'Choose a unit.');
+    // Every unit the person works in (the Home figures count the same units).
+    if (!can(req.user, 'view')) throw new HttpError(403, 'You do not have access to these records.');
+    const keys = (await Unit.find({ active: true }, 'key').lean()).map(u => u.key).filter(k => canAccessUnit(req.user, k));
+    q.unitKey = { $in: keys };
   }
   if (req.query.status) q.status = String(req.query.status);
   if (req.query.formType) q.formType = String(req.query.formType);
