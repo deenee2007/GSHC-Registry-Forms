@@ -108,6 +108,26 @@
     return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
   }
 
+  // A box left alone in its half of a row (the next item takes the whole
+  // row) widens to fill the row, so the form has no empty half rows.
+  function pairUp(wrap) {
+    let lone = null;
+    [...wrap.children].forEach(c => {
+      if (c.tagName === 'INPUT' && c.type === 'hidden') return;
+      const full = c.classList.contains('form-field--full') || c.classList.contains('form-section');
+      if (full) { if (lone) lone.classList.add('form-field--full'); lone = null; }
+      else lone = lone ? null : c;
+    });
+    if (lone) lone.classList.add('form-field--full');
+  }
+
+  // A textarea as tall as its text (between two and fourteen lines).
+  function grow(t) {
+    if (CSS.supports && CSS.supports('field-sizing', 'content')) return;
+    t.style.height = 'auto';
+    if (t.scrollHeight) t.style.height = Math.min(t.scrollHeight + 2, 360) + 'px';
+  }
+
   function form(schema, initial) {
     const computed = [];
     const fields = {};
@@ -220,7 +240,11 @@
 
       // ── Standard fields ──
       let input;
-      if (f.type === 'textarea') input = el('textarea', { rows: f.rows || 3 });
+      if (f.type === 'textarea') {
+        // Starts two lines high and grows with what is typed.
+        input = el('textarea', { rows: f.rows || 2, class: f.rows ? null : 'grow' });
+        if (!f.rows) input.addEventListener('input', () => grow(input));
+      }
       else if (f.type === 'select') {
         input = el('select');
         (f.options || []).forEach(o => input.appendChild(el('option', { value: o.value !== undefined ? o.value : o }, o.label || o)));
@@ -241,6 +265,9 @@
       ]);
       wrap.appendChild(cell);
     });
+
+    pairUp(wrap);
+    setTimeout(() => wrap.querySelectorAll('textarea.grow').forEach(grow), 0);
 
     // Worked-out boxes follow the box they come from as it changes.
     const refresh = () => computed.forEach(([f, input]) => {

@@ -54,7 +54,7 @@
       const day = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
       container.appendChild(el('div', { class: 'page-head' }, [
-        el('h1', null, '💵 Cash Flow'),
+        el('h1', null, 'Cash Flow'),
         el('p', { class: 'muted' }, me.cj ? 'Items placed on the monthly cash flow for your approval. Open Details to approve, decline or return an item with a query.'
           : me.admin && !me.requester && !me.accountant ? 'The monthly cash flow, for oversight: every item, the money and the balance. Decisions are the Hon. Chief Judge\'s; requests and payments are made by the officers concerned.'
           : me.accountant && !me.seesAll ? 'Prepare the monthly mandatories, and pay what the Chief Registrar sends (cash flow items and mandatories approved by the Hon. Chief Judge), recording each payment voucher.'

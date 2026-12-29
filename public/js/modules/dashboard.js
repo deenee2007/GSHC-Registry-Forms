@@ -9,7 +9,9 @@
   window.App = window.App || {};
 
   function card(ui, value, label, mod, onclick) {
-    return ui.el(onclick ? 'button' : 'div', { class: 'dash-card' + (mod ? ' ' + mod : ''), onclick, type: onclick ? 'button' : null }, [
+    // A nought is shown quietly, so the figures that need attention stand out.
+    const zero = Number(value) === 0 ? ' dash-card--zero' : '';
+    return ui.el(onclick ? 'button' : 'div', { class: 'dash-card' + (mod ? ' ' + mod : '') + zero, onclick, type: onclick ? 'button' : null }, [
       ui.el('div', { class: 'dash-card__num' }, String(value)),
       ui.el('div', { class: 'dash-card__label' }, label)
     ]);
@@ -282,14 +284,33 @@
       // ── Quick actions (unit staff) ──
       if (!isAdmin && permissions.can('create', user)) {
         const all = window.App.allForms || {};
-        units.forEach(u => {
+        const withForms = units.filter(u => (u.forms || []).some(k => all[k]));
+        const buttons = (u) => {
           const btns = ui.el('div', { class: 'dash-forms' });
           (u.forms || []).forEach(key => {
             if (!all[key]) return;
             btns.appendChild(ui.el('button', { class: 'dash-form-btn', onclick: () => router.loadUnitWithForm(u, key) }, all[key].label));
           });
-          if (btns.children.length) dash.appendChild(section(ui, `New Form · ${u.name}`, btns));
-        });
+          return btns;
+        };
+        if (withForms.length === 1) dash.appendChild(section(ui, `New Form · ${withForms[0].name}`, buttons(withForms[0])));
+        else if (withForms.length > 1) {
+          // One row of forms with a choice of unit, not the same forms again
+          // for every unit. The last unit chosen is remembered on this computer.
+          const KEY = 'gshc.newFormUnit';
+          let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+          const pick = ui.el('select', { class: 'sort-select dash-unit-pick', 'aria-label': 'Unit for the new form' },
+            withForms.map(u => ui.el('option', { value: u.key }, u.name)));
+          if (withForms.some(u => u.key === saved)) pick.value = saved;
+          const holder = ui.el('div');
+          const draw = () => { holder.replaceChildren(buttons(withForms.find(u => u.key === pick.value))); };
+          pick.addEventListener('change', () => { try { localStorage.setItem(KEY, pick.value); } catch (e) { /* ignore */ } draw(); });
+          draw();
+          dash.appendChild(ui.el('div', { class: 'dash-section' }, [
+            ui.el('div', { class: 'dash-section__head' }, [ui.el('h2', null, 'New Form'), ui.el('label', { class: 'dash-unit-label' }, ['for ', pick])]),
+            holder
+          ]));
+        }
       }
 
       // ── Administrator: the units and the backups (the overview cards are at the top) ──

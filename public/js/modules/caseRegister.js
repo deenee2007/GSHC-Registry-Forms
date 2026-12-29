@@ -24,11 +24,12 @@
     let fresh = [];
     try { fresh = (await api.get('/process/new-cases')).cases; } catch (e) { /* offline */ }
     container.append(
-      el('div', { class: 'page-head' }, [el('h1', null, '📒 Case Register'), el('p', { class: 'muted' }, 'Choose the court whose register books to open.')]),
-      el('div', { class: 'dash-stats' }, courts.map(u => {
+      el('div', { class: 'page-head' }, [el('h1', null, 'Case Register'), el('p', { class: 'muted' }, 'Choose the court whose register books to open.')]),
+      el('div', { class: 'court-tiles' }, courts.map(u => {
         const n = fresh.filter(c => c.assigned && c.assigned.key === u.key).length;
-        return el('button', { class: 'dash-card' + (n ? ' dash-card--warn' : ''), type: 'button', onclick: () => router.loadModule('caseRegister', { unit: u }) }, [
-          el('div', { class: 'dash-card__label' }, u.name), el('div', { class: 'muted' }, n ? `${n} new case${n > 1 ? 's' : ''}` : 'Open')
+        return el('button', { class: 'court-tile' + (n ? ' court-tile--today' : ''), type: 'button', onclick: () => router.loadModule('caseRegister', { unit: u }) }, [
+          el('span', { class: 'court-tile__name' }, u.name),
+          el('span', { class: 'court-tile__counts' }, n ? el('strong', null, `${n} new case${n > 1 ? 's' : ''} assigned`) : 'Open the register books')
         ]);
       }))
     );
@@ -48,7 +49,7 @@
       let book = 'civil';
 
       container.appendChild(el('div', { class: 'page-head' }, [
-        el('h1', null, `📒 Case Register · ${unit.name}`),
+        el('h1', null, `Case Register · ${unit.name}`),
         el('p', { class: 'muted' }, 'The register books of this court: Civil, Criminal, Motions and Fundamental Human Rights. New cases assigned by the Hon. Chief Judge appear by themselves.')
       ]));
       const tabsBar = el('div', { class: 'tabs', role: 'tablist' });

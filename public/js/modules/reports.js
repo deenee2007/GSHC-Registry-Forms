@@ -38,7 +38,7 @@
       const opts = await api.get('/reports/options');
 
       container.appendChild(el('div', { class: 'page-head' }, [
-        el('h1', null, '📊 Reports'),
+        el('h1', null, 'Reports'),
         el('p', { class: 'muted' }, opts.isAdmin ? 'Activity across all courts and units.' : `Activity in ${opts.units.map(u => u.name).join(', ')}.`)
       ]));
 

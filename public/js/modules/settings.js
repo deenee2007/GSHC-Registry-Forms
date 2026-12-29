@@ -16,7 +16,7 @@
       const el = ui.el;
 
       container.appendChild(el('div', { class: 'page-head' }, [
-        el('h1', null, '⚙  Settings & Administration'),
+        el('h1', null, 'Settings & Administration'),
         el('p', { class: 'muted' }, 'Users, units, form access, signing rules and the audit log')
       ]));
       const tabsBar = el('div', { class: 'tabs', role: 'tablist' });
@@ -788,17 +788,31 @@
         ['Users', renderUsers], ['Units', renderUnits], ['Form Access', renderFormAccess],
         ['Signing Rules', renderSigning], ['Process Registry', renderProcess], ['Personnel', renderPersonnel], ['Public Holidays', renderHolidays], ['Cash Flow', renderCashflow], ['Sample Forms', renderSamples], ['Audit Log', renderAudit]
       ];
-      // Home's figures open a given tab (Users, Units).
-      const start = Math.max(0, tabDefs.findIndex(([name]) => name === ctx.tab));
-      tabDefs.forEach(([name, fn], i) => {
-        const btn = el('button', { class: 'tab' + (i === start ? ' is-active' : ''), role: 'tab', onclick: () => {
-          tabsBar.querySelectorAll('.tab').forEach(t => t.classList.remove('is-active'));
-          btn.classList.add('is-active');
-          fn().catch(e => ui.toast(e.message, 'error'));
-        } }, name);
-        tabsBar.appendChild(btn);
+      // Ten pages in five groups, so the bar stays on one line: the group
+      // across the top, its pages beneath when it has more than one.
+      const groups = [
+        ['People', ['Users', 'Personnel']],
+        ['Courts', ['Units', 'Public Holidays', 'Process Registry']],
+        ['Forms', ['Form Access', 'Signing Rules', 'Sample Forms']],
+        ['Cash Flow', ['Cash Flow']],
+        ['Audit Log', ['Audit Log']]
+      ];
+      const fnOf = (name) => tabDefs.find(([n]) => n === name)[1];
+      const subBar = el('div', { class: 'subtabs', role: 'tablist' });
+      tabsBar.after(subBar);
+      const openPage = (name) => {
+        const g = groups.find(([, pages]) => pages.includes(name));
+        tabsBar.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.group === g[0]));
+        ui.clear(subBar);
+        subBar.hidden = g[1].length < 2;
+        g[1].forEach(page => subBar.appendChild(el('button', { class: 'subtab' + (page === name ? ' is-active' : ''), role: 'tab', onclick: () => openPage(page) }, page)));
+        return fnOf(name)().catch(e => ui.toast(e.message, 'error'));
+      };
+      groups.forEach(([gname, pages]) => {
+        tabsBar.appendChild(el('button', { class: 'tab', role: 'tab', 'data-group': gname, onclick: () => openPage(pages[0]) }, gname));
       });
-      await tabDefs[start][1]();
+      // Home's figures open a given page (Users, Units).
+      await openPage(tabDefs.some(([n]) => n === ctx.tab) ? ctx.tab : 'Users');
     }
   };
 })();

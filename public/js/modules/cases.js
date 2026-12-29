@@ -23,7 +23,7 @@
       input.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
       container.append(
         el('div', { class: 'page-head' }, [
-          el('h1', null, '📁 Case File'),
+          el('h1', null, 'Case File'),
           el('p', { class: 'muted' }, 'Every document for a suit, case or appeal number, in all units, oldest first. Part of a number also works (for example 45/2026).')
         ]),
         el('div', { class: 'filter-bar' }, [input, go]),

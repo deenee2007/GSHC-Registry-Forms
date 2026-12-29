@@ -19,7 +19,7 @@
       const units = await router.units();
 
       container.appendChild(el('div', { class: 'page-head' }, [
-        el('h1', null, '📄 Documents'),
+        el('h1', null, 'Documents'),
         el('p', { class: 'muted' }, permissions.isAdmin() ? 'Every unit\'s forms, by where they stand.' : 'The forms of your units, by where they stand.')
       ]));
       const tabsBar = el('div', { class: 'tabs', role: 'tablist' });

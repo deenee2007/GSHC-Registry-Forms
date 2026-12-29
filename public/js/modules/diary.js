@@ -262,13 +262,24 @@
 
   // Someone in several courts chooses the court first.
   async function chooseCourt(container, ctx) {
-    const { ui, router } = ctx;
+    const { ui, api, router } = ctx;
     const el = ui.el;
     const courts = (await router.units()).filter(u => u.type === 'registry');
+    let counts = [];
+    try { counts = (await api.get('/diary/summary')).courts; } catch (e) { /* offline: the names alone */ }
+    const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
     container.append(
-      el('div', { class: 'page-head' }, [el('h1', null, '📅 Court Diary'), el('p', { class: 'muted' }, 'Choose the court whose diary to open.')]),
-      el('div', { class: 'dash-stats' }, courts.map(u => el('button', { class: 'dash-card', type: 'button', onclick: () => router.loadModule('diary', { unit: u }) }, [
-        el('div', { class: 'dash-card__label' }, u.name), el('div', { class: 'muted' }, 'Open')])))
+      el('div', { class: 'page-head' }, [el('h1', null, 'Court Diary'), el('p', { class: 'muted' }, 'Choose the court whose diary to open.')]),
+      el('div', { class: 'court-tiles' }, courts.map(u => {
+        const c = counts.find(x => x.key === u.key);
+        return el('button', { class: 'court-tile' + (c && c.today ? ' court-tile--today' : ''), type: 'button', onclick: () => router.loadModule('diary', { unit: u }) }, [
+          el('span', { class: 'court-tile__name' }, u.name),
+          c ? el('span', { class: 'court-tile__counts' }, [
+            el('strong', null, c.today ? plural(c.today, 'case') + ' today' : 'No case today'),
+            el('span', null, plural(c.week, 'case') + ' this week')
+          ]) : el('span', { class: 'court-tile__counts' }, 'Open the diary')
+        ]);
+      }))
     );
   }
 
@@ -291,7 +302,7 @@
       const actions = el('div', { class: 'diary-actions' });
       const out = el('div');
       container.append(
-        el('div', { class: 'page-head' }, [el('h1', null, `📅 Court Diary · ${unit.name}`),
+        el('div', { class: 'page-head' }, [el('h1', null, `Court Diary · ${unit.name}`),
           el('p', { class: 'muted' }, 'Dates fixed for the cases of this court. The registry and the judges share it: what one enters, the other sees.')]),
         el('div', { class: 'toolbar diary-nav' }, [
           el('button', { class: 'btn btn--ghost', onclick: () => step(-1), title: 'Earlier' }, '◀'),
