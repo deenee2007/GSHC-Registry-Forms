@@ -305,7 +305,7 @@
   // processId: the documents of one process filed later (others of the case are not listed).
   function documentsPanel(ui, api, caseId, processId, processType) {
     const el = ui.el;
-    const box = el('div', { class: 'case-docs' }, el('p', { class: 'muted' }, 'Loading documents…'));
+    const box = el('div', { class: 'case-docs' }, ui.loading('Loading documents…'));
     async function load() {
       let r;
       try { r = await api.get(`/process/cases/${caseId}/documents`); } catch (e) { box.replaceChildren(el('p', { class: 'muted' }, e.offline ? 'Documents need the internet.' : e.message)); return; }
@@ -373,7 +373,7 @@
   function processesPanel(ctx, c, settings, unit) {
     const { ui, api } = ctx;
     const el = ui.el;
-    const box = el('div', { class: 'case-docs' }, el('p', { class: 'muted' }, 'Loading processes…'));
+    const box = el('div', { class: 'case-docs' }, ui.loading('Loading processes…'));
     async function load() {
       let r;
       try { r = await api.get(`/process/cases/${c.id}/processes`); } catch (e) { box.replaceChildren(el('p', { class: 'muted' }, e.message)); return; }

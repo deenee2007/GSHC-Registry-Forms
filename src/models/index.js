@@ -281,7 +281,7 @@ const CaseSchema = new Schema({
   // Each disposal undone (by its recorder, the same day) or reopened (by an administrator).
   reopenLog:     { type: [{ _id: false, kind: String, remark: String, date: String, disposedBy: String, disposedAt: Date, reason: String, byName: String, at: Date }], default: [] },
   caseNos:       { type: [String], index: true }      // for the case file
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 CaseSchema.index({ suitNumber: 1 }, { unique: true, partialFilterExpression: { suitNumber: { $type: 'string' } } });
 CaseSchema.index({ 'formerUnits.unitKey': 1 });
 CaseSchema.index({ 'formerUnits.verifyCode': 1 });
@@ -307,7 +307,7 @@ const CaseProcessSchema = new Schema({
   createdBy:     { type: Schema.Types.ObjectId, ref: 'User' },
   createdByName: String,
   updatedByName: String
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 CaseProcessSchema.pre('save', function () { this.receiptKey = receiptKey(this.receiptNumber) || undefined; });
 
 // A scanned document attached to a case (writ, motion, affidavit, exhibit, ...).
@@ -347,7 +347,7 @@ const DiaryEntrySchema = new Schema({
   createdBy:     { type: Schema.Types.ObjectId, ref: 'User' },
   createdByName: String,
   updatedByName: String
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 // A request on the monthly cash flow: an item asked for by the CJ's aide,
 // the Chief Registrar or the DCR Admin and Finance; approved (in full or a
@@ -401,7 +401,7 @@ const CashItemSchema = new Schema({
     pvNo: String, date: String, amount: Number, month: String, byName: String, at: Date }], default: [] },
   carriedFrom:   { type: String, default: '' },                         // the month it came from
   history:       { type: [{ _id: false, action: String, byName: String, note: String, at: Date }], default: [] }
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 CashItemSchema.index({ month: 1, sn: 1 });
 
 // A printed approved cash flow: what was printed, fixed under its own
@@ -418,7 +418,7 @@ const CashSubmissionSchema = new Schema({
   note:          { type: String, trim: true, default: '' },
   by:            { type: Schema.Types.ObjectId, ref: 'User' },
   byName:        String
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 // The monthly mandatories: the standing payments made every month (casual
 // staff, subscriptions, allowances to heads of units and directors…),
@@ -447,7 +447,7 @@ const CashMandatorySchema = new Schema({
   contentHash:   { type: String, default: '' },
   transmitted:   { type: { _id: false, by: Schema.Types.ObjectId, byName: String, note: String, at: Date }, default: null },
   history:       { type: [{ _id: false, action: String, byName: String, note: String, at: Date }], default: [] }
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 const CashSheetSchema = new Schema({
   month:       { type: String, required: true, index: true },
@@ -458,7 +458,7 @@ const CashSheetSchema = new Schema({
   contentHash: String,
   printedByName: String,
   printedAt:   Date
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 // A member of staff on the Nominal Roll of the Directorate of Personnel,
 // whether or not they sign in. The PSN is unique to each officer. Dates are
@@ -504,7 +504,7 @@ const StaffSchema = new Schema({
   history:       { type: [{ _id: false, kind: String, date: String, text: String, byName: String, at: Date }], default: [] },
   createdByName: String,
   updatedByName: String
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 StaffSchema.index({ name: 1 });
 StaffSchema.pre('save', function () {
   const r = retirement(this);
@@ -582,7 +582,7 @@ const LeaveSchema = new Schema({
   appliedBy:     { type: Schema.Types.ObjectId, ref: 'User' },
   appliedByName: String,
   forSelf:       { type: Boolean, default: false }
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 // One run of the backup: the data file it wrote, or why it failed.
 const BackupSchema = new Schema({

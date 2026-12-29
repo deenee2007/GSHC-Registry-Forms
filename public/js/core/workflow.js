@@ -517,7 +517,7 @@
       }
       const picker = { checks: [], rule: 'any' };
       pickers.push(picker);
-      const listWrap = el('div', { class: 'signer-list' }, 'Loading…');
+      const listWrap = el('div', { class: 'signer-list' }, ui().loading());
       const ruleWrap = el('div', { class: 'signer-rule', style: 'display:none' });
       const anyR = el('input', { type: 'radio', name: 'rule' + i, value: 'any', checked: 'checked' });
       const allR = el('input', { type: 'radio', name: 'rule' + i, value: 'all' });

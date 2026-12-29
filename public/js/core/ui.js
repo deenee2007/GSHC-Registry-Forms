@@ -11,6 +11,7 @@
     if (attrs) Object.entries(attrs).forEach(([k, v]) => {
       if (k === 'class') node.className = v;
       else if (k === 'html') node.innerHTML = v;
+      else if (k === 'onclick' && typeof v === 'function') node.addEventListener('click', guard(node, v));
       else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
       else if (v !== null && v !== undefined) node.setAttribute(k, v);
     });
@@ -19,6 +20,31 @@
       node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
     });
     return node;
+  }
+
+  // ── Busy guard for every click handler ──
+  // A handler that returns a promise (it is saving, loading or sending) makes
+  // its element busy until the promise settles: further clicks are ignored,
+  // so a request cannot be sent twice, and a button shows a small spinner
+  // when the wait is longer than a blink.
+  function guard(node, fn) {
+    return function (ev) {
+      if (node._busy) { ev.preventDefault(); ev.stopImmediatePropagation(); return undefined; }
+      const r = fn.call(this, ev);
+      if (r && typeof r.then === 'function') {
+        node._busy = true;
+        node.setAttribute('aria-busy', 'true');
+        const t = setTimeout(() => node.classList.add('is-busy'), 150);
+        const done = () => { clearTimeout(t); node._busy = false; node.removeAttribute('aria-busy'); node.classList.remove('is-busy'); };
+        r.then(done, (e) => { done(); throw e; });
+      }
+      return r;
+    };
+  }
+
+  // The standard waiting line: a spinner and a few words.
+  function loading(text) {
+    return el('div', { class: 'loader', role: 'status' }, [el('span', { class: 'spinner', 'aria-hidden': 'true' }), text || 'Loading…']);
   }
 
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
@@ -328,5 +354,5 @@
     }
   }
 
-  window.App.ui = { el, clear, toast, modal, form, table, statusBadge, STATUS_LABELS, field, fmtDate, empty, copyText };
+  window.App.ui = { el, clear, loading, toast, modal, form, table, statusBadge, STATUS_LABELS, field, fmtDate, empty, copyText };
 })();

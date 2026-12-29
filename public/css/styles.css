@@ -1247,3 +1247,21 @@ button.dash-card:hover { border-color: var(--green-500); }
   body.is-printing .print-page--wide { page: wide; }
 }
 .users-show { display: inline-flex; align-items: center; gap: .4rem; }
+
+/* ── Waiting: spinners, busy buttons and the loading bar ── */
+@keyframes gshc-spin { to { transform: rotate(360deg); } }
+@keyframes gshc-slide { 0% { left: -35%; width: 35%; } 60% { left: 100%; width: 35%; } 100% { left: 100%; width: 35%; } }
+.spinner { display: inline-block; width: 1em; height: 1em; border: 2px solid var(--green-700);
+  border-right-color: transparent; border-radius: 50%; animation: gshc-spin .7s linear infinite; vertical-align: -.15em; flex: none; }
+.loader { display: flex; align-items: center; gap: .55rem; color: var(--muted, #6b7280); padding: .6rem 0; font-size: .92rem; }
+.is-busy { cursor: progress !important; }
+button.is-busy, .btn.is-busy { pointer-events: none; opacity: .8; }
+button.is-busy::before, .btn.is-busy::before { content: ''; display: inline-block; width: .85em; height: .85em; margin-right: .45em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gshc-spin .7s linear infinite; vertical-align: -.1em; }
+.net-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 10000; overflow: hidden; pointer-events: none;
+  opacity: 0; transition: opacity .2s; }
+.net-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: -35%; width: 35%; background: var(--gold);
+  animation: gshc-slide 1.1s ease-in-out infinite; }
+.net-bar--on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .spinner, .is-busy::before, .net-bar::after { animation-duration: 2.5s; } }
+@media print { .net-bar, .loader { display: none !important; } }

@@ -474,7 +474,7 @@
       // ── PROCESS REGISTRY: number prefix, case types, fee schedule, EFCC courts ──
       async function renderProcess() {
         // The last number used this year for each letter, set once where cases were numbered by hand.
-        const numbering = el('div', { class: 'settings-list' }, el('p', { class: 'muted' }, 'Loading…'));
+        const numbering = el('div', { class: 'settings-list' }, ui.loading());
         async function loadNumbering() {
           let r;
           try { r = await api.get('/process/numbering'); } catch (e) { numbering.replaceChildren(el('p', { class: 'muted' }, e.message)); return; }

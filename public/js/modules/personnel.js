@@ -286,7 +286,7 @@
       }
 
       function docsPanel(s) {
-        const box = el('div', { class: 'case-docs' }, el('p', { class: 'muted' }, 'Loading documents…'));
+        const box = el('div', { class: 'case-docs' }, ui.loading('Loading documents…'));
         const size = (n) => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
         async function load() {
           let r;
@@ -591,7 +591,7 @@
       const asAt = () => new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }).toUpperCase();
       const STAFF_TITLE = () => ['HIGH COURT OF JUSTICE GOMBE STATE', `STAFF SENIORITY LIST AS AT ${asAt()}`];
       async function staffList(box) {
-        box.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
+        box.replaceChildren(ui.loading());
         let list;
         try { list = sortStaff((await api.get('/personnel/staff?status=serving')).staff); } catch (e) { box.replaceChildren(ui.empty(e.message)); return; }
         // The date that comes first is the one that applies; it is shown in bold.

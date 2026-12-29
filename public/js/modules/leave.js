@@ -163,7 +163,7 @@
   function forRecord(ctx, staff, canApply) {
     const { ui, api } = ctx;
     const el = ui.el;
-    const box = el('div', { class: 'case-docs' }, el('p', { class: 'muted' }, 'Loading leave…'));
+    const box = el('div', { class: 'case-docs' }, ui.loading('Loading leave…'));
     async function load() {
       let bal, list;
       try { [bal, list] = await Promise.all([api.get(`/leave/balance/${staff.id}`), api.get(`/leave?scope=all&staffId=${staff.id}`)]); }

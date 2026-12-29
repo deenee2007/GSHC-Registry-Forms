@@ -90,7 +90,7 @@
     open = !open;
     panel.hidden = !open;
     bell.setAttribute('aria-expanded', String(open));
-    if (open) { panel.replaceChildren(ui().el('div', { class: 'notice-panel__empty' }, 'Loading…')); render(); }
+    if (open) { panel.replaceChildren(ui().loading()); render(); }
   }
 
   // The bell button and its panel, for the header.
