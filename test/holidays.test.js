@@ -68,3 +68,20 @@ test('the diary marks holidays, and fixing a case on one warns; the registry may
   const ok = await clerk('POST', '/api/diary', { ...entry, date: '2026-12-22' });
   assert.equal((await clerk('PUT', `/api/diary/${ok.body.entry.id}`, { date: '2026-12-28' })).body.holiday, 'Public holiday in place of Boxing Day');
 });
+
+test('the choice of court shows each court\'s sittings today and this week', async () => {
+  const pad = (n) => String(n).padStart(2, '0');
+  const d = new Date(), today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const before = (await clerk('GET', '/api/diary/summary')).body.courts.find(c => c.key === 'hc1');
+  const made = await clerk('POST', '/api/diary', { unitKey: 'hc1', date: today, time: '09:00', business: 'Mention', suitNumber: 'GM/9/2026', parties: 'C vs D', force: true });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const r = await clerk('GET', '/api/diary/summary');
+  assert.equal(r.status, 200);
+  const hc1 = r.body.courts.find(c => c.key === 'hc1');
+  assert.equal(hc1.today, before.today + 1);
+  assert.equal(hc1.week, before.week + 1);
+  // Only the courts the person may open.
+  const mine = (await clerk('GET', '/api/auth/me')).body.user.unitKeys;
+  assert.ok(r.body.courts.every(c => mine.includes(c.key)));
+  assert.ok((await admin('GET', '/api/diary/summary')).body.courts.length >= 9, 'the administrator sees every court');
+});

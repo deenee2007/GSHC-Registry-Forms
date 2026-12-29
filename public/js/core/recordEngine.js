@@ -21,7 +21,7 @@
 
     container.appendChild(ui.el('div', { class: 'page-head' }, [
       ui.el('h1', null, unit.name),
-      ui.el('p', { class: 'muted' }, config.subtitle || '')
+      ui.el('p', { class: 'muted hide-phone' }, config.subtitle || '')
     ]));
 
     if (!formKeys.length) {
@@ -37,10 +37,10 @@
       class: 'btn btn--primary', disabled: can('create') && formKeys.length ? null : 'disabled',
       onclick: () => wf.openForm({ unitKey: unit.key, formType: formPicker.value })
     }, '+ New Entry');
-    const refreshBtn = ui.el('button', { class: 'btn btn--ghost', onclick: () => refresh() }, '↻ Refresh');
+    const refreshBtn = ui.el('button', { class: 'btn btn--ghost', title: 'Refresh', 'aria-label': 'Refresh', onclick: () => refresh() }, ['↻', ui.el('span', { class: 'btn-text' }, ' Refresh')]);
     // A court registry keeps the register of cases assigned to it.
     const registerBtn = unit.type === 'registry'
-      ? ui.el('button', { class: 'btn btn--ghost', onclick: () => window.App.router.loadModule('caseRegister', { unit }) }, '📒 Case Register') : null;
+      ? ui.el('button', { class: 'btn btn--ghost', onclick: () => window.App.router.loadModule('caseRegister', { unit }) }, [window.App.icons.svg('book'), ' Case Register']) : null;
     container.appendChild(ui.el('div', { class: 'toolbar' }, [formPicker, newBtn, refreshBtn, registerBtn]));
 
     // ── Search / filter / sort ──
@@ -60,6 +60,7 @@
           filterStatus = s;
           Object.values(filterBtns).forEach(b => b.classList.remove('filter-btn--active'));
           filterBtns[s].classList.add('filter-btn--active');
+          filterToggle.textContent = s === 'all' ? 'Filter' : 'Filter: ' + label;
           renderList();
         }
       }, label);
@@ -70,7 +71,13 @@
       ui.el('option', { value: 'oldest' }, 'Oldest First'),
       ui.el('option', { value: 'formtype' }, 'Form Type A to Z')
     ]);
-    container.appendChild(ui.el('div', { class: 'filter-bar' }, [searchInput, btnWrap, sortSelect]));
+    // On a phone the status buttons and the sort fold behind one Filter
+    // button, so the first records show without scrolling.
+    const filterBar = ui.el('div', { class: 'filter-bar' });
+    const filterToggle = ui.el('button', { class: 'btn btn--ghost btn--small filter-toggle', type: 'button', 'aria-expanded': 'false',
+      onclick: () => { const open = filterBar.classList.toggle('is-open'); filterToggle.setAttribute('aria-expanded', String(open)); } }, 'Filter');
+    filterBar.append(searchInput, filterToggle, btnWrap, sortSelect);
+    container.appendChild(filterBar);
 
     const countLabel = ui.el('div', { class: 'record-count' }, '');
     const listWrap = ui.el('div', { class: 'list-wrap' });

@@ -21,7 +21,7 @@
       const reasons = settings.reassignReasons || [];
       const courtLabel = (k) => `High Court No. ${k.roman} (${k.name})`;
       container.appendChild(el('div', { class: 'page-head' }, [
-        el('h1', null, '⚖ Awaiting Assignment'),
+        el('h1', null, 'Awaiting Assignment'),
         el('p', { class: 'muted' }, 'New cases registered at the Process Registry. Each shows the court next in turn; keep it or choose another, then assign with your signing PIN. Reassign, or Reassign on a case under Assigned, moves cases already in a court.')
       ]));
       const tabsBar = el('div', { class: 'tabs', role: 'tablist' });

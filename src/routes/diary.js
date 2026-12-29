@@ -126,6 +126,24 @@ router.get('/today', wrap(async (req, res) => {
   });
 }));
 
+// The choice of court: how many sittings each court has today and this week
+// (Monday to Sunday), shown on its tile.
+router.get('/summary', wrap(async (req, res) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const d = new Date();
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const day = iso(d), from = iso(monday), to = iso(sunday);
+  const keys = (await Unit.find({ type: 'registry', active: true }, { key: 1 }).lean()).map(u => u.key).filter(k => canView(req.user, k));
+  if (!keys.length) return res.json({ date: day, from, to, courts: [] });
+  const rows = await DiaryEntry.aggregate([
+    { $match: { unitKey: { $in: keys }, date: { $gte: from, $lte: to } } },
+    { $group: { _id: '$unitKey', week: { $sum: 1 }, today: { $sum: { $cond: [{ $eq: ['$date', day] }, 1, 0] } } } }
+  ]);
+  res.json({ date: day, from, to, courts: keys.map(k => { const r = rows.find(x => x._id === k) || {}; return { key: k, today: r.today || 0, week: r.week || 0 }; }) });
+}));
+
 // The entries of a court between two days (or of one case).
 router.get('/', wrap(async (req, res) => {
   const unit = await court(req.query.unitKey);

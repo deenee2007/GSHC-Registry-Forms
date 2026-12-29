@@ -99,7 +99,7 @@
   window.App.modules.fees = {
     async render(container, ctx) {
       const { ui } = ctx;
-      container.appendChild(ui.el('div', { class: 'page-head' }, [ui.el('h1', null, '💰 Fees List'),
+      container.appendChild(ui.el('div', { class: 'page-head' }, [ui.el('h1', null, 'Fees List'),
         ui.el('p', { class: 'muted' }, 'Every payment of the day or period, with its invoice and receipt numbers, to reconcile with revenue.')]));
       const box = ui.el('div');
       container.appendChild(box);

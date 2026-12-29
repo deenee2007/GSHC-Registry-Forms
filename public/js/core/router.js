@@ -28,7 +28,8 @@
     const { ui } = deps();
     const badge = badgeKey ? ui.el('span', { class: 'nav-badge', hidden: 'hidden' }, '') : null;
     if (badgeKey) badges[badgeKey] = badge;
-    return ui.el('button', { class: 'nav-item', onclick, ...attrs }, [ui.el('span', null, label), badge]);
+    const { icon, text } = window.App.icons.split(label);
+    return ui.el('button', { class: 'nav-item', onclick, ...attrs }, [window.App.icons.svg(icon), ui.el('span', { class: 'nav-item__text' }, text), badge]);
   }
 
   async function buildNav() {
@@ -81,8 +82,7 @@
       _nav.appendChild(navItem('💵  Cash Flow', () => loadModule('cashflow'), { 'data-nav': 'cashflow' }, 'cashflow'));
     }
 
-    if (list.length) group('Units');
-    list.forEach(u => _nav.appendChild(navItem(u.name, () => loadUnit(u), { 'data-unit': u.key }, u.type === 'process' ? 'process' : null)));
+    if (list.length) unitsGroup(list);
 
     group('Account');
     _nav.appendChild(navItem('🔑  My Account', () => loadModule('account'), { 'data-nav': 'account' }));
@@ -95,11 +95,45 @@
     _badgeTimer = setInterval(refreshBadges, 60000);
   }
 
+  // The units: a list that folds away, so a long one (the administrator's
+  // fourteen) does not push the rest of the menu down. Folded or open is
+  // remembered on this computer; with more than six, a box to find one.
+  function unitsGroup(list) {
+    const { ui } = deps();
+    const KEY = 'gshc.unitsFolded';
+    let folded; try { folded = localStorage.getItem(KEY); } catch (e) { folded = null; }
+    folded = folded === null ? list.length > 6 : folded === '1';
+    const body = ui.el('div', { class: 'nav-units', id: 'nav-units' });
+    const dot = ui.el('span', { class: 'nav-badge nav-badge--dot', hidden: 'hidden', title: 'Something is waiting in a unit' }, '');
+    const head = ui.el('button', { class: 'nav-group nav-group--fold', type: 'button', 'aria-controls': 'nav-units', onclick: () => set(!folded) },
+      [window.App.icons.svg('chevron'), ui.el('span', null, `Units (${list.length})`), dot]);
+    function set(f) {
+      folded = f; body.hidden = f; head.setAttribute('aria-expanded', String(!f)); head.classList.toggle('is-folded', f); unitsDot();
+      try { localStorage.setItem(KEY, f ? '1' : '0'); } catch (e) { /* ignore */ }
+    }
+    if (list.length > 6) {
+      const find = ui.el('input', { type: 'search', class: 'nav-find', placeholder: 'Find a unit', 'aria-label': 'Find a unit' });
+      find.addEventListener('input', () => {
+        const q = find.value.trim().toLowerCase();
+        body.querySelectorAll('[data-unit]').forEach(b => { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); });
+      });
+      body.appendChild(find);
+    }
+    list.forEach(u => body.appendChild(navItem(u.name, () => loadUnit(u), { 'data-unit': u.key }, u.type === 'process' ? 'process' : null)));
+    unitsDot = () => { dot.hidden = !folded || !body.querySelector('.nav-badge:not([hidden])'); };
+    _nav.append(head, body);
+    set(folded);
+    // Opening a unit from elsewhere (Home's Open buttons) unfolds the list.
+    openUnits = () => { if (folded) set(false); };
+  }
+  let unitsDot = () => {}, openUnits = () => {};
+
   function setBadge(key, n) {
     const b = badges[key];
     if (!b) return;
     if (n > 0) { b.textContent = n > 99 ? '99+' : String(n); b.removeAttribute('hidden'); }
     else b.setAttribute('hidden', 'hidden');
+    unitsDot();
   }
 
   async function refreshBadges() {
@@ -160,6 +194,7 @@
   function loadUnit(unit, initialFormKey) {
     const mod = window.App.modules[unit.type];
     if (!mod) { window.App.ui.toast('Module not found: ' + unit.type, 'error'); return; }
+    if (_nav.querySelector(`[data-unit="${unit.key}"]`)) openUnits();
     setActive(`[data-unit="${unit.key}"]`);
     return show(() => mod.render(_content, deps({ unit, initialFormKey })));
   }

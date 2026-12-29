@@ -198,7 +198,7 @@
       let s;
       try { SETTINGS = null; s = await settings(api); } catch (e) { container.appendChild(ui.empty(e.offline ? 'Leave needs the internet.' : e.message)); return; }
       const me = s.me;
-      container.appendChild(el('div', { class: 'page-head' }, [el('h1', null, '🌴 Leave'),
+      container.appendChild(el('div', { class: 'page-head' }, [el('h1', null, 'Leave'),
         el('p', { class: 'muted' }, 'Applications for leave go through the Staff Officer to the Director Personnel (or the Chief Registrar for senior officers), each step signed with the PIN. The approval letter prints from the application.')]));
       const tabsBar = el('div', { class: 'tabs', role: 'tablist' });
       const panel = el('div', { class: 'tab-panel' });

@@ -33,7 +33,7 @@
       const out = el('div');
       let data = null;
       container.append(
-        el('div', { class: 'page-head' }, [el('h1', null, '📈 Court Statistics'),
+        el('div', { class: 'page-head' }, [el('h1', null, 'Court Statistics'),
           el('p', { class: 'muted' }, 'The work of each court from its Case Register and Court Diary. Assigned, disposed of, sittings and adjournments count within the period; pending cases are as they stand today.')]),
         el('div', { class: 'report-filters' }, [
           el('label', { class: 'report-filter' }, [el('span', null, 'From'), from]),
