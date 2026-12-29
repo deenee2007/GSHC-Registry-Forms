@@ -12,6 +12,11 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
 
+  // Enter in any of these fields presses the button (through its busy guard).
+  function enterPresses(btn, ...inputs) {
+    inputs.forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } }));
+  }
+
   function loginScreen(message, isError) {
     ui.clear(root);
     const username = ui.el('input', { type: 'text', placeholder: 'Email, username or PSN', autocomplete: 'username', autocapitalize: 'none', 'aria-label': 'Email, username or PSN' });
@@ -22,16 +27,17 @@
     async function submit() {
       msg.className = 'login__msg';
       msg.textContent = '';
-      btn.disabled = true;
       try {
         const user = await App.auth.login(username.value, password.value);
         if (user.mustChangePassword) return changePasswordScreen(password.value);
         startApp(false);
       } catch (e) {
         msg.textContent = e.message;
-      } finally { btn.disabled = false; }
+      }
     }
-    [username, password].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
+    // Enter presses the button, so it shares the button's guard: a second
+    // Enter while signing in is ignored (and is not counted as a second try).
+    enterPresses(btn, username, password);
 
     const forgot = ui.el('button', { class: 'login__link', type: 'button', hidden: 'hidden', onclick: () => forgotScreen(username.value) }, 'Forgot password?');
     App.api.get('/auth/options').then(o => { if (o.forgotPassword) forgot.hidden = false; }).catch(() => {});
@@ -81,16 +87,14 @@
     const btn = ui.el('button', { class: 'btn btn--primary btn--block', onclick: submit }, 'Send Reset Link');
     async function submit() {
       msg.className = 'login__msg'; msg.textContent = '';
-      btn.disabled = true;
       try {
         const r = await App.api.post('/auth/forgot', { username: who.value });
         msg.className = 'login__msg login__msg--info';
         msg.textContent = r.message;
         btn.hidden = true;
       } catch (e) { msg.textContent = e.message; }
-      finally { btn.disabled = false; }
     }
-    who.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    enterPresses(btn, who);
     root.appendChild(card([
       ui.el('h1', { class: 'login__title' }, 'Forgot Your Password?'),
       ui.el('p', { class: 'login__sub' }, 'Enter your username or the email address on your account. We will email you a link to choose a new password.'),
@@ -126,13 +130,13 @@
         loginScreen(`Password saved. Sign in as ${r.username} with your new password.`, false);
       } catch (e) { msg.textContent = e.message; }
     }
-    p2.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    const save = ui.el('button', { class: 'btn btn--primary btn--block', onclick: submit }, 'Save Password');
+    enterPresses(save, p2);
     const invite = info.kind === 'invite';
     root.appendChild(card([
       ui.el('h1', { class: 'login__title' }, invite ? 'Welcome, ' + info.fullName : 'Choose a New Password'),
       ui.el('p', { class: 'login__sub' }, `${invite ? 'Choose a password for your account' : 'Choose a new password for'} "${info.username}". At least 8 characters, with letters and numbers.`),
-      p1, p2, msg,
-      ui.el('button', { class: 'btn btn--primary btn--block', onclick: submit }, 'Save Password'),
+      p1, p2, msg, save,
       ui.el('button', { class: 'login__link', type: 'button', onclick: back }, 'Back to sign in')
     ]));
     p1.focus();
@@ -150,12 +154,12 @@
         startApp(false);
       } catch (e) { msg.textContent = e.message; }
     }
-    p2.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    const save = ui.el('button', { class: 'btn btn--primary btn--block', onclick: submit }, 'Save Password');
+    enterPresses(save, p2);
     root.appendChild(card([
       ui.el('h1', { class: 'login__title' }, 'Set Your Password'),
       ui.el('p', { class: 'login__sub' }, 'Choose a new password of at least 8 characters, with letters and numbers.'),
-      p1, p2, msg,
-      ui.el('button', { class: 'btn btn--primary btn--block', onclick: submit }, 'Save Password')
+      p1, p2, msg, save
     ]));
     p1.focus();
   }

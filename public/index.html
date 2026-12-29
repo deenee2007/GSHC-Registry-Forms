@@ -10,7 +10,14 @@
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <!-- Shown until the app has checked the session (a sleeping server can take a while to wake). -->
+    <div class="splash" role="status">
+      <img src="/assets/highcourt.png" alt="" width="72" height="72" />
+      <p class="splash__title">Gombe State High Court of Justice</p>
+      <p class="splash__text"><span class="spinner" aria-hidden="true"></span> Opening the Registry…</p>
+    </div>
+  </div>
   <div id="print-root"></div>
 
   <!-- Core layer (order matters) -->

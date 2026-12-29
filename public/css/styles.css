@@ -1265,3 +1265,9 @@ button.is-busy::before, .btn.is-busy::before { content: ''; display: inline-bloc
 .net-bar--on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .spinner, .is-busy::before, .net-bar::after { animation-duration: 2.5s; } }
 @media print { .net-bar, .loader { display: none !important; } }
+
+/* The first screen while the session is checked */
+.splash { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
+.splash img { width: 72px; height: 72px; object-fit: contain; }
+.splash__title { margin: 0; font-weight: 700; color: var(--green-700); font-size: 1.05rem; }
+.splash__text { margin: 0; color: var(--muted); display: flex; align-items: center; gap: .5rem; font-size: .92rem; }
