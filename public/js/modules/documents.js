@@ -46,7 +46,7 @@
 
       async function load() {
         ui.clear(list);
-        list.appendChild(el('p', { class: 'muted' }, 'Loading…'));
+        list.appendChild(ui.loading());
         let records;
         try {
           records = (await api.get('/records' + api.qs({ status, unitKey: unitPick.value || undefined, q: search.value.trim() || undefined, limit: LIMIT }))).records;

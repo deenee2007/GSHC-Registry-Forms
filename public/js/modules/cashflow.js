@@ -84,7 +84,7 @@
 
       // ── The month's list (and, for the CJ, the money) ──
       async function monthView() {
-        panel.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
+        panel.replaceChildren(ui.loading());
         let r;
         try { r = await api.get(`/cashflow?month=${month}`); } catch (e) { panel.replaceChildren(ui.empty(e.message)); return; }
         const pick = el('select', { 'aria-label': 'Month', onchange: () => { month = pick.value; monthView(); } }, r.months.map(m => el('option', { value: m.month }, m.name)));
@@ -126,7 +126,7 @@
 
       // ── A requester's own items ──
       async function mineView() {
-        panel.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
+        panel.replaceChildren(ui.loading());
         let r;
         try { r = await api.get('/cashflow/mine'); } catch (e) { panel.replaceChildren(ui.empty(e.message)); return; }
         show(
@@ -156,7 +156,7 @@
 
       // ── The DCR: items to check, prepare and submit to the CJ ──
       async function submitView() {
-        show(el('p', { class: 'muted' }, 'Loading…'));
+        show(ui.loading());
         let r;
         try { r = await desk(); } catch (e) { show(ui.empty(e.message)); return; }
         const t = tickTable(r.toSubmit, x => x.can.submit, '➜ Submit Selected to the CJ', (list) => submitDialog(list, submitView), [
@@ -192,7 +192,7 @@
 
       // ── The DCR: approved items to transmit to the Chief Registrar ──
       async function transmitView() {
-        show(el('p', { class: 'muted' }, 'Loading…'));
+        show(ui.loading());
         let r;
         try { r = await desk(); } catch (e) { show(ui.empty(e.message)); return; }
         const t = tickTable(r.toTransmit, x => x.can.transmit, '➜ Transmit Selected to the CR', (list) => transmitDialog(list, transmitView), [
@@ -244,7 +244,7 @@
 
       // ── The Chief Registrar: transmitted items to send to the Chief Accountant ──
       async function sendView() {
-        show(el('p', { class: 'muted' }, 'Loading…'));
+        show(ui.loading());
         let r;
         try { r = await desk(); } catch (e) { show(ui.empty(e.message)); return; }
         const waiting = (x) => x.tranches.filter(t => !t.sent).reduce((n, t) => n + t.amount, 0);
@@ -275,7 +275,7 @@
 
       // ── The Chief Accountant: the beneficiaries sent for payment ──
       async function payView() {
-        show(el('p', { class: 'muted' }, 'Loading…'));
+        show(ui.loading());
         let r, mand;
         try { [r, mand] = await Promise.all([desk(), api.get('/cashflow/mandatories')]); } catch (e) { show(ui.empty(e.message)); return; }
         const lines = [];
@@ -780,7 +780,7 @@
       };
 
       async function mandatoriesView() {
-        panel.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
+        panel.replaceChildren(ui.loading());
         let r;
         try { r = await api.get('/cashflow/mandatories'); } catch (e) { panel.replaceChildren(ui.empty(e.message)); return; }
         const count = (m) => m.items.reduce((n, x) => n + x.payees.length, 0);

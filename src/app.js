@@ -90,6 +90,9 @@ function createApp() {
     let status = err.status || err.statusCode || 500;
     let message = err.message;
     if (err.name === 'MulterError') { status = 400; message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large.' : 'Upload rejected.'; }
+    // Two saves of the same document at once (a double click, two officers):
+    // the second is refused instead of being applied twice.
+    if (err.name === 'VersionError') { status = 409; message = 'Someone else changed this at the same time. Reload and try again.'; }
     if (err.type === 'entity.parse.failed') { status = 400; message = 'Malformed request.'; }
     if (status >= 500) {
       console.error(err);

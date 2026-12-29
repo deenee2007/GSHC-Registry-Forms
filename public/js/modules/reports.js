@@ -87,7 +87,7 @@
 
       async function run() {
         if (!from.value || !to.value) return;
-        ui.clear(out).appendChild(ui.empty('Loading…'));
+        ui.clear(out).appendChild(ui.loading());
         try {
           const r = await api.get('/reports' + api.qs({ from: from.value, to: to.value, unitKey: court.value, formType: form.value, status: status.value, signer: signer.value, basis: basis.value }));
           r.filterText = filterText(r);

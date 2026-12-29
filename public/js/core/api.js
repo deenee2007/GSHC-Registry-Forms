@@ -16,7 +16,34 @@
 
   let onUnauthorized = null;
 
+  // A thin bar across the top while any request takes longer than a moment,
+  // so a slow connection never looks like a frozen screen.
+  let inflight = 0, barTimer = null;
+  function bar() {
+    let b = document.getElementById('net-bar');
+    if (!b) { b = document.createElement('div'); b.id = 'net-bar'; b.className = 'net-bar'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); }
+    return b;
+  }
+  function started() {
+    inflight++;
+    if (inflight === 1 && !barTimer) barTimer = setTimeout(() => { barTimer = null; if (inflight > 0) bar().classList.add('net-bar--on'); }, 300);
+  }
+  function finished() {
+    inflight = Math.max(0, inflight - 1);
+    if (inflight === 0) {
+      if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+      const b = document.getElementById('net-bar');
+      if (b) b.classList.remove('net-bar--on');
+    }
+  }
+
   async function request(method, path, body) {
+    started();
+    try { return await send(method, path, body); }
+    finally { finished(); }
+  }
+
+  async function send(method, path, body) {
     const opts = { method, headers: { 'X-Requested-With': 'GSHC' }, credentials: 'same-origin' };
     if (body instanceof FormData) opts.body = body;
     else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
